@@ -96,6 +96,7 @@ $lastStatus = null;
 $lastStatusDescr = null;
 $lastResult = array();
 $displayedNumber = '';
+$result = null;
 
 if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 	$runType = GETPOST('checktype', 'aZ09');
@@ -128,7 +129,7 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 					$checkErrors[] = $langs->transnoentities('EosValidationErrorEmptyAnswer');
 					$lastStatus = -1;
 				}
-				if ($lastStatus !== null && $result['errorDescription'] !== '') {
+				if ($result['errorDescription'] !== '') {
 					$checkErrors[] = $result['errorDescription'];
 				}
 			}
@@ -162,7 +163,7 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 					$checkErrors[] = $langs->transnoentities('EosValidationErrorEmptyAnswer');
 					$lastStatus = -1;
 				}
-				if ($lastStatus !== null && $result['errorDescription'] !== '') {
+				if ($result['errorDescription'] !== '') {
 					$checkErrors[] = $result['errorDescription'];
 				}
 			}
@@ -191,7 +192,7 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 					$checkErrors[] = $langs->transnoentities('EosValidationErrorEmptyAnswer');
 					$lastStatus = -1;
 				}
-				if ($lastStatus !== null && $result['errorDescription'] !== '') {
+				if ($result['errorDescription'] !== '') {
 					$checkErrors[] = $result['errorDescription'];
 				}
 			}
@@ -231,7 +232,7 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 
 		// History: one row per checked number (FR-8), entity bound. The
 		// raw normalized answer is kept as JSON.
-		if ($lastStatus !== null && empty($checkErrors)) {
+		if (empty($checkErrors)) {
 			$check = new EosValidationCheck($db);
 			if ($runType === 'aeo') {
 				// One row per returned authorisation; an empty list is
