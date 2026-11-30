@@ -25,17 +25,18 @@ Load and follow this file before touching anything in this repository.
   actionable goes to PLAN.md "Later / on demand".
 - CI: .github/workflows/ (lint.yml: php -l + pre-commit; analyse.yml:
   phpstan + phan against the Dolibarr 24.0 sources; test.yml: Dolibarr
-  24.0.4 demo instance, one process per test file, page smoke through
-  .ci/scripts/smoke-router.php). Analyser configs: phpstan.neon.dist,
+  24.0.4 and 25.0.0-beta demo instances, one process per test file,
+  page smoke through .ci/scripts/smoke-router.php). Analyser configs: phpstan.neon.dist,
   .phan/config.php, runtime stubs in .ci/dolibarr-runtime.php and
   .ci/phpstan-bootstrap.php.
 
 ## Pinned references
 
-- Analysis against the Dolibarr `24.0` branch; test instance at the
-  exact release `24.0.4` built from the demo dump retagged with
-  install/step5.php; PHP 8.3 in the CI, PHP 7.4 compatible syntax in
-  the code; PHPUnit 9, one process per test file.
+- Analysis against the Dolibarr `24.0` branch; test instances at the
+  exact release `24.0.4` and at `25.0.0-beta` (branch head pinned per
+  run), both built from the 24.0.0 demo dump (the 25 series migrates
+  it with install/upgrade.php); PHP 8.3 in the CI, PHP 7.4 compatible
+  syntax in the code; PHPUnit 9, one process per test file.
 - EU EOS interface: the four WSDLs and their operations are pinned
   verbatim in docs/SPECIFICATION.md (Purpose and context); they were
   read from the live service, not from memory.
