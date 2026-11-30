@@ -95,26 +95,32 @@ class EosValidationClient
 
 	/**
 	 * EoriNumberType XSD type of the REX and CD services: max 17.
+	 * The newline check runs on the raw input: trim() would remove a
+	 * trailing newline and let a multi line value through.
 	 *
 	 * @param  string $number EORI number
 	 * @return bool
 	 */
 	public static function isValidEoriNumberLoose($number)
 	{
-		$number = trim((string) $number);
-		return $number !== '' && dol_strlen($number) <= 17 && strpos($number, "\n") === false && strpos($number, "\r") === false;
+		$raw = (string) $number;
+		$number = trim($raw);
+		return $number !== '' && dol_strlen($number) <= 17
+			&& strpos($raw, "\n") === false && strpos($raw, "\r") === false;
 	}
 
 	/**
-	 * TinNumberType XSD type of the REX service: max 19.
+	 * TinNumberType XSD type of the REX service: max 19, single line.
 	 *
 	 * @param  string $number TIN number
 	 * @return bool
 	 */
 	public static function isValidTinNumber($number)
 	{
-		$number = trim((string) $number);
-		return $number !== '' && dol_strlen($number) <= 19 && strpos($number, "\n") === false && strpos($number, "\r") === false;
+		$raw = (string) $number;
+		$number = trim($raw);
+		return $number !== '' && dol_strlen($number) <= 19
+			&& strpos($raw, "\n") === false && strpos($raw, "\r") === false;
 	}
 
 	/**
@@ -125,8 +131,10 @@ class EosValidationClient
 	 */
 	public static function isValidCdNumber($number)
 	{
-		$number = trim((string) $number);
-		return $number !== '' && dol_strlen($number) <= 35 && strpos($number, "\n") === false && strpos($number, "\r") === false;
+		$raw = (string) $number;
+		$number = trim($raw);
+		return $number !== '' && dol_strlen($number) <= 35
+			&& strpos($raw, "\n") === false && strpos($raw, "\r") === false;
 	}
 
 	/**
