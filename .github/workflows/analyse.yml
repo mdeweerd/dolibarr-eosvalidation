@@ -6,13 +6,13 @@
 # both configs (PHPStan via .ci/phpstan-bootstrap.php, Phan via its
 # file_list).
 #
-# The module is existing code being brought under analysis, so each
-# analyser works from a generated baseline: only NEW findings fail the
-# job. The first run on a branch generates the baselines and pushes
-# them to the branch with the workflow token; a commit made by that
-# token never triggers another workflow run, so there is no loop. From
-# then on the committed baselines decide and shrink as findings are
-# lifted (PLAN.md, Phase 0 and Phase 2).
+# Every finding is fixed in the code and both committed baselines
+# (phpstan-baseline.neon, .phan/baseline.txt) are empty: any finding
+# fails the job. The bootstrap logic stays: the first run on a new
+# branch still generates and pushes a baseline snapshot with the
+# workflow token (a commit made by that token never triggers another
+# workflow run, so there is no loop), and lifting a finding then means
+# emptying the baseline again, never silencing the rule.
 name: analyse
 permissions:
   contents: read

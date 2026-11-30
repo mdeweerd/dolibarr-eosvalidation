@@ -29,6 +29,9 @@ class EosValidationCheck
 	/** @var DoliDB Database handler */
 	public $db;
 
+	/** @var string Error message of the last failure, '' when none */
+	public $error = '';
+
 	/** @var int Rowid */
 	public $id;
 
@@ -129,7 +132,7 @@ class EosValidationCheck
 	 * @param  int    $fk_soc     Third party id
 	 * @param  int    $owncompany 1 to list the own company checks instead
 	 * @param  int    $limit      Maximum rows to return
-	 * @return array[]             Array of associative rows, -1 on error
+	 * @return array<int, array{rowid: int, check_type: string, number: string, status: int, status_descr: string, fk_user: int, datec: int|string}>|int Rows, newest first, or -1 on error
 	 */
 	public function listForTarget($fk_soc, $owncompany = 0, $limit = 20)
 	{

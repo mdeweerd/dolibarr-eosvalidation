@@ -157,7 +157,7 @@ class EosValidationClient
 	 * Run validateEORI on a list of EORI numbers (FR-1).
 	 *
 	 * @param  string[] $numbers EORI numbers
-	 * @return array    Normalized result (see normalizeEoriResponse)
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>} Normalized result (see normalizeEoriResponse)
 	 * @throws SoapFault When the service is unreachable or answers an error
 	 */
 	public function validateEori($numbers)
@@ -175,7 +175,7 @@ class EosValidationClient
 	 * @param  string[] $rex   REX numbers
 	 * @param  string[] $eori  Optional EORI numbers
 	 * @param  string[] $tin   Optional TIN numbers
-	 * @return array    Normalized result (see normalizeRexResponse)
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>} Normalized result (see normalizeRexResponse)
 	 * @throws SoapFault When the service is unreachable or answers an error
 	 */
 	public function validateRex($rex, $eori = array(), $tin = array())
@@ -198,7 +198,7 @@ class EosValidationClient
 	 *
 	 * @param  string[] $cd    CD numbers
 	 * @param  string[] $eori  Optional EORI numbers
-	 * @return array    Normalized result (see normalizeCdResponse)
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>} Normalized result (see normalizeCdResponse)
 	 * @throws SoapFault When the service is unreachable or answers an error
 	 */
 	public function validateCd($cd, $eori = array())
@@ -218,8 +218,8 @@ class EosValidationClient
 	 * (2 uppercase letters), authorisationType (1 to 3 values among
 	 * AEOC, AEOF, AEOS).
 	 *
-	 * @param  array[]  $requests List of criterion arrays
-	 * @return array    Normalized result (see normalizeAeoResponse)
+	 * @param  array<int, array<string, string|array<int, string>>> $requests List of criterion arrays
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, string>>} Normalized result (see normalizeAeoResponse)
 	 * @throws SoapFault When the service is unreachable or answers an error
 	 */
 	public function retrieveAeo($requests)
@@ -260,10 +260,7 @@ class EosValidationClient
 	 * Normalize a validateEORI response.
 	 *
 	 * @param  mixed $response stdClass of the SOAP answer
-	 * @return array  array('requestDate' => string, 'errorDescription' => string,
-	 *                       'results' => array of array('number', 'status', 'statusDescr',
-	 *                       'errorReason', 'name', 'street', 'postalCode', 'city',
-	 *                       'country', 'valid'))
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>}
 	 */
 	public static function normalizeEoriResponse($response)
 	{
@@ -299,9 +296,7 @@ class EosValidationClient
 	 * read as literal property names.
 	 *
 	 * @param  mixed $response stdClass of the SOAP answer
-	 * @return array  array('requestDate', 'errorDescription', 'results' => array of
-	 *                       array('number', 'status', 'statusDescr', 'errorReason',
-	 *                       'eoriNumber', 'tinNumber', 'valid'))
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>}
 	 */
 	public static function normalizeRexResponse($response)
 	{
@@ -332,9 +327,7 @@ class EosValidationClient
 	 * Normalize a validateCD response.
 	 *
 	 * @param  mixed $response stdClass of the SOAP answer
-	 * @return array  array('requestDate', 'errorDescription', 'results' => array of
-	 *                       array('number', 'status', 'statusDescr', 'errorReason',
-	 *                       'eoriNumber', 'subtype', 'customsOffice', 'holderName', 'valid'))
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, int|string|bool>>}
 	 */
 	public static function normalizeCdResponse($response)
 	{
@@ -367,10 +360,7 @@ class EosValidationClient
 	 * Normalize a retrieveAEO response.
 	 *
 	 * @param  mixed $response stdClass of the SOAP answer
-	 * @return array  array('requestDate', 'errorDescription', 'results' => array of
-	 *                       array('authorisationHolderName', 'issuingCountry',
-	 *                       'competentCustomsAuthority', 'authorisationType',
-	 *                       'effectiveDate'))
+	 * @return array{requestDate: string, errorDescription: string, results: array<int, array<string, string>>}
 	 */
 	public static function normalizeAeoResponse($response)
 	{

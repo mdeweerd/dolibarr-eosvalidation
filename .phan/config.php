@@ -21,8 +21,8 @@
  * (see .github/workflows/analyse.yml). Adapted from the Dolibarr core
  * dev/tools/phan/config.php: only the module directories at the ROOT of
  * this repository are analysed, the core is parsed for context. The
- * legacy findings live in the committed .phan/baseline.txt generated on
- * the first workflow run: only NEW findings fail the job.
+ * committed .phan/baseline.txt is empty: every finding is fixed in the
+ * code, so any finding fails the job.
  */
 
 if (!defined('DOL_DOCUMENT_ROOT')) {

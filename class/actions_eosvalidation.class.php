@@ -34,7 +34,7 @@ class Actionseosvalidation
 	/** @var string Output of the hook, collected by the core */
 	public $resprints;
 
-	/** @var array Errors */
+	/** @var array<int, string> Errors */
 	public $errors = array();
 
 	/** @var string Error string */
@@ -77,7 +77,7 @@ class Actionseosvalidation
 	 * (0) for every other slot keeps the core behaviour of those
 	 * slots untouched (their country registry links).
 	 *
-	 * @param  array    $parameters Parameters: idprof (1-10), company (Societe)
+	 * @param  array<string, mixed> $parameters Parameters: idprof (1-10), company (Societe)
 	 * @param  Societe  $object     The third party
 	 * @param  string   $action     Current action
 	 * @return int                   1 to answer, 0 to let the core answer
@@ -86,12 +86,13 @@ class Actionseosvalidation
 	{
 		global $user;
 
-		if (empty($parameters['idprof']) || !is_object($object) || empty($object->id)) {
+		$idprof = isset($parameters['idprof']) && is_numeric($parameters['idprof']) ? (int) $parameters['idprof'] : 0;
+		if ($idprof <= 0 || !is_object($object) || empty($object->id)) {
 			return 0; // Not a third party row: keep the core behaviour
 		}
 		// Only the configured EORI slot is ours (FR-9 const, default 5).
 		$slot = max(1, (int) getDolGlobalString('EOSVALIDATION_EORI_IDPROF', '5'));
-		if ((int) $parameters['idprof'] !== $slot) {
+		if ($idprof !== $slot) {
 			return 0;
 		}
 		if (!$user->hasRight('eosvalidation', 'read')) {
@@ -123,7 +124,7 @@ class Actionseosvalidation
 	 * with or without JavaScript: the link is an addition, never a
 	 * dependency.
 	 *
-	 * @param  array $parameters Parameters of the hook call
+	 * @param  array<string, mixed> $parameters Parameters of the hook call
 	 * @return int                0
 	 */
 	public function addHtmlHeader($parameters)
@@ -132,7 +133,8 @@ class Actionseosvalidation
 
 		// Only the own company setup page (its contexts are
 		// admincompany and globaladmin, verified in the 24.0 core).
-		if (empty($parameters['context']) || strpos($parameters['context'], 'admincompany') === false) {
+		$context = isset($parameters['context']) ? $parameters['context'] : null;
+		if (!is_string($context) || strpos($context, 'admincompany') === false) {
 			return 0;
 		}
 		// No link without the module right on an admin page (NFR-2).

@@ -196,7 +196,7 @@ and the setup page): `EOSVALIDATION_EORI_IDPROF` (default 5),
 ## Acceptance criteria summary
 
 The CI pipeline proves: syntax lint, pre-commit, phpstan and phan
-clean for new code, PHPUnit files green against real Dolibarr demo
+clean with empty baselines, PHPUnit files green against real Dolibarr demo
 instances (the latest 24.0 tag and the 25 series), page smoke over
 every module page with markers, and the activation replay (off/on
 cycle) in the test suite.

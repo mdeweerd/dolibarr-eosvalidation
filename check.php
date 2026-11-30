@@ -115,7 +115,11 @@ if ($action === 'check' && $eori !== '' && GETPOST('token', 'alpha') === newToke
 					$eori,
 					$lastStatus,
 					$lastStatusDescr,
-					json_encode($result)
+					// json_encode returns false on a value it cannot
+					// encode (invalid UTF-8 from the interface); the
+					// row then stores NULL, like a run without a raw
+					// answer.
+					(string) json_encode($result)
 				);
 			} else {
 				$checkErrors[] = $langs->transnoentities('EosValidationErrorEmptyAnswer');
@@ -236,10 +240,10 @@ if (is_array($history) && !empty($history)) {
 	print '<div class="opacitymedium small">'.$langs->transnoentities('EosValidationNoHistory').'</div>';
 }
 
-// Back link to the target page.
-if ($backtopage !== '') {
-	print '<br><a class="backtolist" href="'.DOL_URL_ROOT.$backtopage.'">'.$langs->transnoentities('BackToList').'</a>';
-}
+// Back link to the target page. The resolution of the target above
+// always sets the page: the branch without a target ends in
+// accessforbidden(), so no comparison is needed here.
+print '<br><a class="backtolist" href="'.DOL_URL_ROOT.$backtopage.'">'.$langs->transnoentities('BackToList').'</a>';
 // Dolibarr footer.
 llxFooter();
 

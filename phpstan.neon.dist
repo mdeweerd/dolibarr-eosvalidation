@@ -3,10 +3,9 @@
 # core's pragmatism flags) for a single-module analysis: the module
 # directories at the ROOT of the repository are analysed (the module is
 # not in a subdirectory), the Dolibarr core in dolibarr/ (see
-# .github/workflows/analyse.yml) is only scanned for symbols. The legacy
-# findings of the module live in the committed phpstan-baseline.neon:
-# only NEW findings fail the job, and the baseline shrinking is the
-# progress bar of the port backlog (PLAN.md, Phase 2).
+# .github/workflows/analyse.yml) is only scanned for symbols. The
+# committed phpstan-baseline.neon is empty: every finding is fixed in
+# the code, so any finding fails the job.
 includes:
 	- phpstan-baseline.neon
 
