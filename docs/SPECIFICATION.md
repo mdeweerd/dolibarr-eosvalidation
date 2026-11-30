@@ -107,11 +107,20 @@ third party. Implementation: hook context `idprofurl`, method
 `getIdProfUrl` (the core calls `Societe::id_prof_url()` per
 professional id row and prints the returned HTML next to the value
 when `id_prof_check() > 0`, which holds for slot 5 in every country).
-The link appears only when the id slot is the configured EORI slot,
-the third party has a non-empty value there, and the user holds the
-module right. Acceptance: the row of the EORI slot holds the link with
-its help picto on the demo data (slot 5 filled); the rows of the other
-slots keep their core behaviour (the hook returns nothing for them).
+On the card edit page (societe/card.php?action=edit) the same link is
+injected next to the EORI input (`idprof<slot>`) through the
+`thirdpartycard` hook context and `addHtmlHeader`, the way the core
+shows its VAT check link next to the `tva_intra` input of the same
+form (the `idprofurl` hook only runs in view mode).
+The link opens the check page in a popup with `newpopup()` (the
+`window.open` wrapper of `core/js/lib_head.js.php`), the mechanism of
+the core VAT check; the real href stays so the page still opens
+without JavaScript. The link appears only when the id slot is the
+configured EORI slot, the third party has a non-empty value there, and
+the user holds the module right. Acceptance: the row of the EORI slot
+holds the link with its help picto on the demo data (slot 5 filled),
+in view mode and in edit mode; the rows of the other slots keep their
+core behaviour (the hook returns nothing for them).
 
 FR-6 Third party tab. A tab "EOS" on the third party card opens the
 check page of that third party: run of FR-1 on the third party EORI,
@@ -127,9 +136,10 @@ the check page of the own company (EORI read from
 `MAIN_INFO_PROFID5`). Implementation: hook context `admincompany`,
 `addHtmlHeader` method (llXHeader runs it at the end of `<head>`,
 after the core jQuery include), injecting a small jQuery append after
-the input of the configured slot. Acceptance: the link sits next to
-the input, opens the own company check page, and the page shows the
-stored `MAIN_INFO_PROFID5` value.
+the input of the configured slot. Like FR-5, the link opens the check
+page in a popup with `newpopup()`. Acceptance: the link sits next to
+the input, opens the own company check page in a popup, and the page
+shows the stored `MAIN_INFO_PROFID5` value.
 
 FR-8 Check history. Every run logs one row per checked number: entity,
 third party (or own company flag), check type, number, status,

@@ -46,13 +46,28 @@ done
 # failures.
 php "$(dirname "$0")/smoke-precheck.php" || true
 
-# Core pages first, then the pages of the module; the module pages are
-# read as user 1, who holds the module rights after
-# .ci/scripts/activate-module.php granted them the way the Permissions
-# tab of the user card does.
+# The demo data the hook page markers read: an EORI in slot 5 of the
+# own company and of third party 1, so the check links the module
+# injects on admin/company.php and societe/card.php appear. A seed
+# failure fails the step here, not as a missing marker further down.
+if ! php "$(dirname "$0")/smoke-seed.php"; then
+	echo "ERROR: the smoke seed failed"
+	failed=1
+fi
+
+# Core pages first, then the pages of the module and the core pages
+# its hooks are used on; the module pages are read as user 1, who
+# holds the module rights after .ci/scripts/activate-module.php
+# granted them the way the Permissions tab of the user card does.
+# admin/company.php (admincompany context, addHtmlHeader) and
+# societe/card.php (idprofurl context, getIdProfUrl) are the two pages
+# the module hooks into: each is smoked with its injected link marker.
 pages=(
 	"/index.php"
 	"/admin/modules.php"
+	"/admin/company.php?mainmenu=home&leftmenu=setup"
+	"/societe/card.php?socid=1"
+	"/societe/card.php?socid=1&action=edit"
 	"/custom/eosvalidation/check.php?socid=1"
 	"/custom/eosvalidation/admin/config.php"
 	"/custom/eosvalidation/admin/about.php"
@@ -89,6 +104,18 @@ for page in "${pages[@]}"; do
 			*/check.php*) expect='id="eosvalidation_eori_value" id="eosvalidation_check_type" id="eosvalidation_check_form"' ;;
 			*/admin/config.php) expect='id="EOSVALIDATION_EORI_IDPROF"' ;;
 			*/admin/about.php) expect='EU EOS validation' ;;
+			# The pages the hooks are used on: the injected check link
+			# (class eosvalidation-check) opening in a popup through
+			# newpopup(), the way the core VAT check does. On
+			# admin/company.php the link sits in the addHtmlHeader
+			# script block (json_encode keeps the substrings intact); on
+			# societe/card.php the core prints the getIdProfUrl resprints
+			# next to the EORI value.
+			*/admin/company.php*) expect='eosvalidation-check newpopup' ;;
+			# The card in view mode carries the getIdProfUrl link, the
+			# card in edit mode (action=edit) the addHtmlHeader link
+			# injected next to the idprof<slot> input.
+			*/societe/card.php*) expect='eosvalidation-check newpopup' ;;
 		esac
 		marker_missing=''
 		for one in ${expect}; do

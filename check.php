@@ -47,9 +47,12 @@ if (!$user->hasRight('eosvalidation', 'read')) {
 	accessforbidden();
 }
 
-// Only the target of the check and the check type are read from the request.
+// Only the target of the check, the check type and the popup flag are
+// read from the request. popup=1 is set by the check links, which open
+// this page through newpopup() like the core VAT check.
 $socid = GETPOSTINT('socid');
 $mode = GETPOST('mode', 'aZ09');
+$popup = (GETPOSTINT('popup') > 0);
 $owncompany = ($mode === 'owncompany' && $socid <= 0);
 $backtopage = '';
 
@@ -277,7 +280,9 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 $title = $langs->transnoentities('EosValidationCheckOnEOS');
 $helpUrl = 'module-eosvalidation-Check';
 
-llxHeader('', $title, $helpUrl);
+// In a popup the body gets the marginpopup class, like the core VAT
+// check popup page (checkVatPopup.php) does.
+llxHeader('', $title, $helpUrl, '', 0, 0, '', '', '', $popup ? 'marginpopup' : '');
 
 if (is_object($object) && $object->id > 0) {
 	// Standard card header of the third party.
@@ -285,7 +290,9 @@ if (is_object($object) && $object->id > 0) {
 	print dol_get_fiche_head($head, 'eosvalidation', $langs->transnoentities('ThirdParty'), 0, 'company');
 }
 
-print load_fiche_titre($title, '', 'globe');
+// Picto 'check', not 'globe': the globe renders as an external-link
+// icon, which reads as clickable while the title is not a link.
+print load_fiche_titre($title, '', 'check');
 
 // Target summary.
 print '<div class="fichecenter">';
@@ -294,7 +301,9 @@ print '<table class="border centpercent">';
 if (is_object($object) && $object->id > 0) {
 	print '<tr><td class="titlefieldcreate">'.$langs->transnoentities('ThirdParty').'</td><td>'.$object->getNomUrl(1).'</td></tr>';
 } else {
-	print '<tr><td class="titlefieldcreate">'.$langs->transnoentities('Company').'</td><td>'.$langs->transnoentities('MyCompany').': '.dol_escape_htmltag($conf->global->MAIN_INFO_SOCIETE_NOM).'</td></tr>';
+	// Own company target: the label is the core Company key, the value
+	// the configured name of the own company (MAIN_INFO_SOCIETE_NOM).
+	print '<tr><td class="titlefieldcreate">'.$langs->transnoentities('Company').'</td><td>'.dol_escape_htmltag((string) $conf->global->MAIN_INFO_SOCIETE_NOM).'</td></tr>';
 }
 $slot = eosvalidation_eori_idprof_slot();
 print '<tr><td>'.$langs->transnoentities('EosValidationEoriSlot', (string) $slot)."</td><td id=\"eosvalidation_eori_value\">".dol_escape_htmltag($eori !== '' ? $eori : $langs->transnoentities('NotDefined')).'</td></tr>';
@@ -406,7 +415,7 @@ if ($lastStatus !== null) {
 	$fields = isset($typeFields[$checktype]) ? $typeFields[$checktype] : array();
 
 	print '<br>';
-	print load_fiche_titre($langs->transnoentities('EosValidationLastResult'), '', 'globe');
+	print load_fiche_titre($langs->transnoentities('EosValidationLastResult'), '', 'check');
 	if ($checktype !== 'aeo' && $displayedNumber !== '') {
 		print '<table class="border centpercent">';
 		print '<tr><td class="titlefieldcreate">'.$langs->transnoentities('EosValidationNumber').'</td><td>'.dol_escape_htmltag($displayedNumber).'</td></tr>';
@@ -441,7 +450,7 @@ if ($lastStatus !== null) {
 $checkHistory = new EosValidationCheck($db);
 $history = $checkHistory->listForTarget($socid > 0 ? (int) $socid : 0, $owncompany ? 1 : 0, 10);
 print '<br>';
-print load_fiche_titre($langs->transnoentities('EosValidationHistory'), '', 'globe');
+print load_fiche_titre($langs->transnoentities('EosValidationHistory'), '', 'list');
 if (is_array($history) && !empty($history)) {
 	print '<table class="noborder centpercent">';
 	print '<tr class="liste_titre">';
@@ -463,10 +472,13 @@ if (is_array($history) && !empty($history)) {
 	print '<div class="opacitymedium small">'.$langs->transnoentities('EosValidationNoHistory').'</div>';
 }
 
-// Back link to the target page. The resolution of the target above
-// always sets the page: the branch without a target ends in
-// accessforbidden(), so no comparison is needed here.
-print '<br><a class="backtolist" href="'.DOL_URL_ROOT.$backtopage.'">'.$langs->transnoentities('BackToList').'</a>';
+// Back link to the target page, hidden in a popup (the popup has its
+// own close). The resolution of the target above always sets the page:
+// the branch without a target ends in accessforbidden(), so no
+// comparison is needed here.
+if (!$popup) {
+	print '<br><a class="backtolist" href="'.DOL_URL_ROOT.$backtopage.'">'.$langs->transnoentities('BackToList').'</a>';
+}
 // Dolibarr footer.
 llxFooter();
 

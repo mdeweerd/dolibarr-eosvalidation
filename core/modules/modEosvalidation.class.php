@@ -88,11 +88,14 @@ class modEosvalidation extends DolibarrModules
 
 		// Hooks the module registers for. Every context used:
 		// - idprofurl: FR-5, the core Societe::id_prof_url() calls the
-		//   getIdProfUrl hook per professional id row.
+		//   getIdProfUrl hook per professional id row (card view mode).
 		// - admincompany: FR-7, the own company setup page
 		//   (admin/company.php) for the check link injection.
+		// - thirdpartycard: FR-5 in edit mode, societe/card.php
+		//   action=edit, for the check link injection next to the EORI
+		//   input (the idprofurl hook only runs in view mode).
 		$this->module_parts = array(
-			'hooks' => array('idprofurl', 'admincompany'),
+			'hooks' => array('idprofurl', 'admincompany', 'thirdpartycard'),
 		);
 
 		$this->tabs = array();

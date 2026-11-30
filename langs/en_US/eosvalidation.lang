@@ -35,7 +35,7 @@ EosValidationErrorNoAeoType=Select at least one authorisation type (AEOC, AEOF, 
 # Check page: type selector and per-type input fields
 EosValidationCheckType=Type of check
 EosValidationChangeType=Change
-EosValidationHelpCheckType=Select the type of check to run on the EU EOS interface: EORI, REX or CD number validation, or AEO authorisation retrieval.
+EosValidationHelpCheckType=Select the type of check to run on the EU EOS interface: EORI (Economic Operators Registration and Identification), REX (Registered Exporter) or CD (Certificate of Delivery) number validation, or AEO (Authorized Economic Operator) authorisation retrieval.
 EosValidationRexNumber=REX number
 EosValidationHelpRexNumber=The REX number to validate, for example FRREX123456789.
 EosValidationCdNumber=CD number
@@ -69,10 +69,10 @@ EosValidationFieldAuthorisationType=Authorisation type
 EosValidationFieldEffectiveDate=Effective date
 
 # Check types
-EosValidationTypeEori=EORI
-EosValidationTypeRex=REX
-EosValidationTypeCd=CD
-EosValidationTypeAeo=AEO
+EosValidationTypeEori=EORI (Economic Operators Registration and Identification)
+EosValidationTypeRex=REX (Registered Exporter)
+EosValidationTypeCd=CD (Certificate of Delivery)
+EosValidationTypeAeo=AEO (Authorized Economic Operator)
 
 # Setup page (admin/config.php)
 EosValidationConfigEoriSlot=Professional id holding the EORI number

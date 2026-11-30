@@ -53,6 +53,32 @@ install/upgrade.php) on top of the 24.0.4 tag.
   case asserted, inputs validated (NFR-4), outputs escaped (NFR-5),
   entity binding of the history rows (NFR-7).
 
+Done: the hook class loads lib/eosvalidation.lib.php itself before
+calling its helpers - in the hook context no module page has loaded
+it, so addHtmlHeader fataled with an undefined
+`eosvalidation_eori_idprof_slot()` on every admincompany page
+(admin/company.php), reproduced and fixed with a runtime harness and
+pinned by HookLibLoadingTest. The page smoke now covers every page
+the hooks are used on: admin/company.php (admincompany) and
+societe/card.php (idprofurl), each expected to carry the injected
+`eosvalidation-check` link, with the EORI slot 5 of the own company
+and of third party 1 seeded by .ci/scripts/smoke-seed.php so the
+markers are deterministic. The check link now opens the check page in
+a popup through newpopup() (the core VAT check mechanism), keeping a
+real href as no-JS fallback; check.php renders with the marginpopup
+body class and hides its back link when popup=1, and the own company
+row shows MAIN_INFO_SOCIETE_NOM alone (the stray "MyCompany: " prefix
+came from a non-existent core lang key). The smoke expects the
+`newpopup` marker on both hook pages and HookLibLoadingTest pins the
+popup link. The check page also opens from the third party card in
+edit mode (action=edit, thirdpartycard context, link injected next to
+the idprof<slot> input like the core VAT link), the type selector
+labels spell out the abbreviations (EORI = Economic Operators
+Registration and Identification, REX = Registered Exporter, CD =
+Certificate of Delivery, AEO = Authorized Economic Operator) in
+fr_FR and en_US, and the page titles use check/list pictos instead of
+globe, which renders as a clickable external-link icon.
+
 ## Phase 2 - REX, CD, AEO
 
 - FR-2, FR-3, FR-4: the check page gains the type selector; the
