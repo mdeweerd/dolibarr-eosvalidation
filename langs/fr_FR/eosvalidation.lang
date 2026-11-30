@@ -24,13 +24,49 @@ EosValidationEoriSlot=Identifiant professionnel EORI (emplacement %s)
 EosValidationNoEori=Aucun numéro EORI n'est renseigné dans l'identifiant professionnel %s. Renseignez-le d'abord sur la fiche du tiers ou de la société.
 EosValidationErrorInvalidFormat=Le format du numéro EORI n'est pas valide. Un EORI valide commence par 2 lettres et compte au plus 17 caractères.
 EosValidationErrorEmptyAnswer=L'interface EOS n'a renvoyé aucun résultat pour ce numéro.
+EosValidationErrorInvalidRex=Le format du numéro REX n'est pas valide. Un REX valide commence par 2 lettres, puis REX, puis au plus 31 lettres ou chiffres (35 caractères au total).
+EosValidationErrorInvalidCd=Le format du numéro CD n'est pas valide. Un CD valide compte de 1 à 35 caractères sur une seule ligne.
+EosValidationErrorInvalidEoriLoose=Le format du numéro EORI n'est pas valide. Il compte au plus 17 caractères sur une seule ligne.
+EosValidationErrorInvalidTin=Le format du numéro TIN n'est pas valide. Il compte au plus 19 caractères sur une seule ligne.
+EosValidationErrorInvalidAeoHolder=Le nom du titulaire n'est pas valide. Il compte au plus 512 caractères sur une seule ligne.
+EosValidationErrorInvalidAeoCountry=Le pays émetteur n'est pas valide. C'est un code pays de 2 lettres.
+EosValidationErrorNoAeoType=Sélectionnez au moins un type d'autorisation (AEOC, AEOF, AEOS).
 
-# Champs de la réponse (lignes de résultat EORI)
+# Page de contrôle : sélecteur de type et champs de saisie par type
+EosValidationCheckType=Type de contrôle
+EosValidationChangeType=Changer
+EosValidationHelpCheckType=Sélectionnez le type de contrôle à lancer sur l'interface EOS UE : validation d'un numéro EORI, REX ou CD, ou récupération d'autorisations AEO.
+EosValidationRexNumber=Numéro REX
+EosValidationHelpRexNumber=Le numéro REX à valider, par exemple FRREX123456789.
+EosValidationCdNumber=Numéro CD
+EosValidationHelpCdNumber=Le numéro CD à valider, de 1 à 35 caractères sur une seule ligne.
+EosValidationOptionalEori=Numéro EORI optionnel
+EosValidationOptionalTin=Numéro TIN optionnel
+EosValidationAeoHolderName=Nom du titulaire
+EosValidationHelpAeoHolder=Nom optionnel du titulaire des autorisations AEO à récupérer (512 caractères max).
+EosValidationAeoIssuingCountry=Pays émetteur
+EosValidationHelpAeoCountry=Code pays optionnel, sur 2 lettres, du pays qui a délivré les autorisations, par exemple FR.
+EosValidationAeoTypes=Types d'autorisation
+EosValidationAeoEmptyList=Aucune autorisation AEO n'a été renvoyée pour cette demande.
+EosValidationAeoResultCount=%s autorisation(s) renvoyée(s)
+
+# Champs de la réponse (lignes de résultat)
 EosValidationFieldName=Nom
 EosValidationFieldStreet=Rue
 EosValidationFieldPostalCode=Code postal
 EosValidationFieldCity=Ville
 EosValidationFieldCountry=Pays
+EosValidationFieldErrorReason=Motif de l'erreur
+EosValidationFieldEoriNumber=Numéro EORI
+EosValidationFieldTinNumber=Numéro TIN
+EosValidationFieldSubtype=Sous-type
+EosValidationFieldCustomsOffice=Bureau de douane
+EosValidationFieldHolderName=Titulaire
+EosValidationFieldAuthorisationHolderName=Titulaire de l'autorisation
+EosValidationFieldIssuingCountry=Pays émetteur
+EosValidationFieldCompetentCustomsAuthority=Autorité douanière compétente
+EosValidationFieldAuthorisationType=Type d'autorisation
+EosValidationFieldEffectiveDate=Date d'effet
 
 # Types de contrôle
 EosValidationTypeEori=EORI

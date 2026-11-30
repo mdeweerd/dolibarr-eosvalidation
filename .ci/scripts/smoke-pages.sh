@@ -83,19 +83,25 @@ for page in "${pages[@]}"; do
 	else
 		# A page that answers 200 without its feature is the "200 with
 		# the error inside" failure the CI must catch: each module page
-		# carries the marker of its feature below.
+		# carries the markers of its feature below (space separated).
 		expect=''
 		case "${page}" in
-			*/check.php*) expect='id="eosvalidation_eori_value"' ;;
+			*/check.php*) expect='id="eosvalidation_eori_value" id="eosvalidation_check_type" id="eosvalidation_check_form"' ;;
 			*/admin/config.php) expect='id="EOSVALIDATION_EORI_IDPROF"' ;;
 			*/admin/about.php) expect='EU EOS validation' ;;
 		esac
-		if [ -n "${expect}" ] && ! grep -qF -- "${expect}" "${body}"; then
+		marker_missing=''
+		for one in ${expect}; do
+			if ! grep -qF -- "${one}" "${body}"; then
+				marker_missing="${marker_missing} '${one}'"
+			fi
+		done
+		if [ -n "${marker_missing}" ]; then
 			# The page text says what the markers cannot: an empty shell
 			# of main.inc.php, a forbidden zone or an unexpected answer all
 			# look the same without it.
 			text=$(perl -0777 -pe 's/<script\b[^>]*>.*?<\/script>//gs; s/<style\b[^>]*>.*?<\/style>//gs' "${body}" | sed 's/<[^>]*>/ /g' | tr -s ' \t\n\r' ' ' | cut -c1-340)
-			echo "ERROR: ${page} answers 200 without its expected marker ('${expect}' missing): ${text}"
+			echo "ERROR: ${page} answers 200 without its expected marker(s):${marker_missing} - ${text}"
 			failed=1
 		else
 			echo "  200  ${page}  ($(wc -c < "${body}") bytes)"

@@ -12,7 +12,9 @@ git history and in the action log.
       (contributions: pull requests only).
 - [ ] Phase 1 (PLAN.md): verify the EORI run against the live EOS
       interface (third party link, own company link, check page,
-      history), close the remaining test gaps.
+      history). The remaining test gaps are closed: client service
+      calls, page gates/forbidden case and lang keys are pinned by the
+      PHPUnit suite.
 - [ ] When Dolibarr publishes the first 25 tag (beta, alpha or
       stable): switch the 25 matrix entry of test.yml from the
       `develop` ref to that tag, keep its target/dump versions in

@@ -24,13 +24,49 @@ EosValidationEoriSlot=EORI professional id (slot %s)
 EosValidationNoEori=No EORI number is set in professional id %s. Set it on the third party or company record first.
 EosValidationErrorInvalidFormat=The EORI number format is not valid. A valid EORI starts with 2 letters and holds at most 17 characters.
 EosValidationErrorEmptyAnswer=The EOS interface returned no result for this number.
+EosValidationErrorInvalidRex=The REX number format is not valid. A valid REX starts with 2 letters, then REX, then at most 31 letters or digits (35 characters in total).
+EosValidationErrorInvalidCd=The CD number format is not valid. A valid CD holds 1 to 35 characters on a single line.
+EosValidationErrorInvalidEoriLoose=The EORI number format is not valid. It holds at most 17 characters on a single line.
+EosValidationErrorInvalidTin=The TIN number format is not valid. It holds at most 19 characters on a single line.
+EosValidationErrorInvalidAeoHolder=The holder name is not valid. It holds at most 512 characters on a single line.
+EosValidationErrorInvalidAeoCountry=The issuing country is not valid. It is a 2 letter country code.
+EosValidationErrorNoAeoType=Select at least one authorisation type (AEOC, AEOF, AEOS).
 
-# Answer fields (EORI result lines)
+# Check page: type selector and per-type input fields
+EosValidationCheckType=Type of check
+EosValidationChangeType=Change
+EosValidationHelpCheckType=Select the type of check to run on the EU EOS interface: EORI, REX or CD number validation, or AEO authorisation retrieval.
+EosValidationRexNumber=REX number
+EosValidationHelpRexNumber=The REX number to validate, for example FRREX123456789.
+EosValidationCdNumber=CD number
+EosValidationHelpCdNumber=The CD number to validate, 1 to 35 characters on a single line.
+EosValidationOptionalEori=Optional EORI number
+EosValidationOptionalTin=Optional TIN number
+EosValidationAeoHolderName=Holder name
+EosValidationHelpAeoHolder=Optional name of the authorisation holder to retrieve the AEO authorisations of (max 512 characters).
+EosValidationAeoIssuingCountry=Issuing country
+EosValidationHelpAeoCountry=Optional 2 letter code of the country that issued the authorisations, for example FR.
+EosValidationAeoTypes=Authorisation types
+EosValidationAeoEmptyList=No AEO authorisation was returned for this request.
+EosValidationAeoResultCount=%s authorisation(s) returned
+
+# Answer fields (result lines)
 EosValidationFieldName=Name
 EosValidationFieldStreet=Street
 EosValidationFieldPostalCode=Postal code
 EosValidationFieldCity=City
 EosValidationFieldCountry=Country
+EosValidationFieldErrorReason=Error reason
+EosValidationFieldEoriNumber=EORI number
+EosValidationFieldTinNumber=TIN number
+EosValidationFieldSubtype=Subtype
+EosValidationFieldCustomsOffice=Customs office
+EosValidationFieldHolderName=Holder name
+EosValidationFieldAuthorisationHolderName=Authorisation holder
+EosValidationFieldIssuingCountry=Issuing country
+EosValidationFieldCompetentCustomsAuthority=Competent customs authority
+EosValidationFieldAuthorisationType=Authorisation type
+EosValidationFieldEffectiveDate=Effective date
 
 # Check types
 EosValidationTypeEori=EORI

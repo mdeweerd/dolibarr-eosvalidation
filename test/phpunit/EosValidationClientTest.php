@@ -37,6 +37,47 @@ if ($htdocs && is_file($htdocs.'/master.inc.php')) {
 }
 require_once dirname(__DIR__, 2).'/class/eosvalidationclient.class.php';
 
+/**
+ * A fake SOAP service: records the calls and answers an empty result
+ * tree shaped like the real one.
+ */
+class FakeEosService
+{
+	/** @var array<int, array{0: string, 1: mixed, 2: string}> Calls: method, args, wsdl */
+	public $calls = array();
+
+	/** @var string WSDL the client asked for */
+	public $lastWsdl = '';
+
+	public function __call($method, $args)
+	{
+		$this->calls[] = array($method, isset($args[0]) ? $args[0] : null, $this->lastWsdl);
+		return (object) array('return' => (object) array('requestDate' => '2026-01-01T00:00:00', 'result' => array()));
+	}
+}
+
+/**
+ * A client wired to the fake service: getService() is the documented
+ * override point of EosValidationClient.
+ */
+class TestableEosValidationClient extends EosValidationClient
+{
+	/** @var FakeEosService */
+	public $service;
+
+	public function __construct(FakeEosService $service)
+	{
+		parent::__construct(10);
+		$this->service = $service;
+	}
+
+	protected function getService($wsdl)
+	{
+		$this->service->lastWsdl = $wsdl;
+		return $this->service;
+	}
+}
+
 class EosValidationClientTest extends TestCase
 {
 	public static function setUpBeforeClass(): void
@@ -199,5 +240,80 @@ class EosValidationClientTest extends TestCase
 		self::assertSame('FR', $normalized['results'][0]['issuingCountry']);
 		self::assertSame('AEOC', $normalized['results'][0]['authorisationType']);
 		self::assertSame('2025-01-01', $normalized['results'][0]['effectiveDate']);
+	}
+
+	public function testValidateEoriSlicesToTheServiceLimit(): void
+	{
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$numbers = array();
+		for ($i = 0; $i < 12; $i++) {
+			$numbers[] = 'FR'.str_pad((string) $i, 10, '0', STR_PAD_LEFT);
+		}
+		$result = $client->validateEori($numbers);
+		self::assertSame(EosValidationClient::WSDL_EORI, $service->lastWsdl);
+		self::assertCount(1, $service->calls);
+		self::assertSame('validateEORI', $service->calls[0][0]);
+		// NFR-3: at most 10 numbers per request.
+		self::assertCount(10, $service->calls[0][1]['eori']);
+		self::assertSame('2026-01-01T00:00:00', $result['requestDate']);
+		self::assertSame(array(), $result['results']);
+	}
+
+	public function testValidateRexPassesOptionalEoriAndTin(): void
+	{
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$client->validateRex(array('FRREX123456789'), array('FR0123456789'), array('1234567890123'));
+		self::assertSame(EosValidationClient::WSDL_REX, $service->lastWsdl);
+		self::assertSame('validateREX', $service->calls[0][0]);
+		self::assertSame(array('FRREX123456789'), $service->calls[0][1]['rex']);
+		self::assertSame(array('FR0123456789'), $service->calls[0][1]['eori']);
+		self::assertSame(array('1234567890123'), $service->calls[0][1]['tin']);
+
+		// Without the optional numbers the request carries them not.
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$client->validateRex(array('FRREX123456789'));
+		self::assertArrayNotHasKey('eori', $service->calls[0][1]);
+		self::assertArrayNotHasKey('tin', $service->calls[0][1]);
+	}
+
+	public function testValidateCdPassesOptionalEori(): void
+	{
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$client->validateCd(array('CD-2026-0001'), array('FR0123456789'));
+		self::assertSame(EosValidationClient::WSDL_CD, $service->lastWsdl);
+		self::assertSame('validateCD', $service->calls[0][0]);
+		self::assertSame(array('CD-2026-0001'), $service->calls[0][1]['cd']);
+		self::assertSame(array('FR0123456789'), $service->calls[0][1]['eori']);
+	}
+
+	public function testRetrieveAeoSlicesAndSendsTheCriteria(): void
+	{
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$requests = array();
+		for ($i = 0; $i < 12; $i++) {
+			$requests[] = array('issuingCountry' => 'FR', 'authorisationType' => array('AEOC'));
+		}
+		$client->retrieveAeo($requests);
+		self::assertSame(EosValidationClient::WSDL_AEO, $service->lastWsdl);
+		self::assertSame('retrieveAEO', $service->calls[0][0]);
+		// NFR-3: at most 10 requests per call.
+		self::assertCount(10, $service->calls[0][1]['aeoRequestType']);
+
+		$service = new FakeEosService();
+		$client = new TestableEosValidationClient($service);
+		$client->retrieveAeo(array(array(
+			'authorisationHolderName' => 'ACME SARL',
+			'issuingCountry' => 'FR',
+			'authorisationType' => array('AEOC', 'AEOS'),
+		)));
+		$sent = $service->calls[0][1]['aeoRequestType'][0];
+		self::assertSame('ACME SARL', $sent['authorisationHolderName']);
+		self::assertSame('FR', $sent['issuingCountry']);
+		self::assertSame(array('AEOC', 'AEOS'), $sent['authorisationType']);
 	}
 }

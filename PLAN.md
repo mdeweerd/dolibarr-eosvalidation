@@ -59,6 +59,19 @@ install/upgrade.php) on top of the 24.0.4 tag.
   client methods and their normalizations land with their tests and
   their smoke markers.
 
+Done: check.php carries the type selector (id `eosvalidation_check_type`)
+and one run form per type (REX with optional EORI/TIN, CD with
+optional EORI, AEO by holder name, issuing country and authorisation
+types), every input validated locally against the EOS patterns before
+any SOAP call (NFR-4), every run logged in the history table (FR-8)
+and the result displayed with its published fields. The client
+service calls are pinned by tests over a fake service (request slicing
+to 10, optional arguments, WSDL per service) and the page gates, token
+conventions and validator-before-call ordering by
+PageAccessGateTest; the smoke suite now expects the selector and form
+markers on check.php. The lang keys of the new UI are pinned in
+EosValidationLangTest for en_US, fr_FR and the en_IN fallback.
+
 ## Phase 3 - Polish and publication
 
 - Blocking option study (never default on), retention question of the
