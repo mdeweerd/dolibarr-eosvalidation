@@ -159,7 +159,7 @@ if (is_object($object) && $object->id > 0) {
 	print '<tr><td class="titlefieldcreate">'.$langs->transnoentities('Company').'</td><td>'.$langs->transnoentities('MyCompany').': '.dol_escape_htmltag($conf->global->MAIN_INFO_SOCIETE_NOM).'</td></tr>';
 }
 $slot = eosvalidation_eori_idprof_slot();
-print '<tr><td>'.$langs->transnoentities('EosValidationEoriSlot', $slot)."</td><td id=\"eosvalidation_eori_value\">".dol_escape_htmltag($eori !== '' ? $eori : $langs->transnoentities('NotDefined')).'</td></tr>';
+print '<tr><td>'.$langs->transnoentities('EosValidationEoriSlot', (string) $slot)."</td><td id=\"eosvalidation_eori_value\">".dol_escape_htmltag($eori !== '' ? $eori : $langs->transnoentities('NotDefined')).'</td></tr>';
 print '</table>';
 print '</div>';
 print '</div>';
@@ -183,7 +183,7 @@ if ($eori !== '') {
 	print '</div>';
 	print '</form>';
 } else {
-	print '<div class="opacitymedium small">'.$langs->transnoentities('EosValidationNoEori', $slot).'</div>';
+	print '<div class="opacitymedium small">'.$langs->transnoentities('EosValidationNoEori', (string) $slot).'</div>';
 }
 
 /*

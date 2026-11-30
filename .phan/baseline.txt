@@ -2,9 +2,10 @@
 /**
  * Empty on purpose: every finding of the module is fixed in the code, so
  * no report is suppressed and any new finding fails the analyse job.
- * The file stays (the workflow loads it when present and regenerates it
- * when it is missing) so a new branch can bootstrap its own snapshot
- * the same way the first run did.
+ * The keys stay (Phan refuses a baseline without them) so a new branch
+ * can bootstrap its own snapshot the same way the first run did.
  */
 return [
+	'file_suppressions' => [],
+	'directory_suppressions' => [],
 ];
