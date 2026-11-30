@@ -3,9 +3,6 @@
 Steps in progress only. Purge once done: completed work lives in the
 git history and in the action log.
 
-- [ ] Verify the first CI pipeline run on the initial commit and fix
-      what it reports (the local sandbox had no PHP: the syntax check
-      of record is the lint job).
 - [ ] Reserve the module id 523700 on the Dolibarr wiki page
       "List of modules id"; if taken, pick a free number, update the
       descriptor and PLAN.md in the same commit.
