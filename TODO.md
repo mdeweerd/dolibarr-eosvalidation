@@ -6,12 +6,13 @@ git history and in the action log.
 - [ ] Reserve the module id 523700 on the Dolibarr wiki page
       "List of modules id"; if taken, pick a free number, update the
       descriptor and PLAN.md in the same commit.
-- [ ] Repository settings: add the topics `dolibarr`,
-      `dolibarr-module`, `eori`, `rex`, `aeo`, `eu-customs`.
-      Done via `gh api` (the app connector cannot write settings):
-      Issues, Projects, Wiki and Discussions disabled on
-      mdeweerd/dolibarr-eosvalidation (contributions: pull requests
-      only). No per-repo "Agents" toggle exists in the REST/GraphQL
+- [ ] Repository settings: done. Issues, Projects, Wiki and
+      Discussions disabled and topics set on
+      mdeweerd/dolibarr-eosvalidation via `gh api` (the app connector
+      cannot write settings): topics are `cd`, `customs`, `dolibarr`,
+      `dolibarr-module`, `eori`, `eos`, `eu`, `reo`, `soap`
+      (`rex`/`aeo`/`eu-customs` are not GitHub topic names).
+      No per-repo "Agents" toggle exists in the REST/GraphQL
       API, so that one stays a GitHub UI action.
 - [ ] Phase 1 (PLAN.md): verify the EORI run against the live EOS
       interface (third party link, own company link, check page,
