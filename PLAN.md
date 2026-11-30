@@ -77,7 +77,11 @@ labels spell out the abbreviations (EORI = Economic Operators
 Registration and Identification, REX = Registered Exporter, CD =
 Certificate of Delivery, AEO = Authorized Economic Operator) in
 fr_FR and en_US, and the page titles use check/list pictos instead of
-globe, which renders as a clickable external-link icon.
+globe, which renders as a clickable external-link icon. Also fixed:
+the sql file is renamed llx_eosvalidation_check.sql because
+DolibarrModules::_load_tables() only runs files starting with "llx_" -
+the old name was silently skipped and llx_eosvalidation_check never
+existed (SqlTableFilesTest pins the convention).
 
 ## Phase 2 - REX, CD, AEO
 
