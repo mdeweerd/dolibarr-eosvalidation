@@ -1,0 +1,46 @@
+# Fichier de langue du module eosvalidation (fr_FR).
+#
+# Les clés sont écrites exactement comme dans le code, cas par cas
+# (Translate::trans est sensible à la casse pour les clés module).
+
+# Descripteur et pages
+EOSValidation=Validation EOS UE
+EosValidationDesc=Validation EOS UE (EORI, REX, CD, AEO)
+EosValidationDescLong=Ajoute un lien de contrôle avec une bulle d'aide à côté du numéro EORI d'un tiers et de la société propriétaire, interroge l'interface ouverte EOS de la Commission européenne (EORI, REX, CD, AEO) et conserve l'historique des contrôles effectués.
+EosValidationAboutInterface=Les données proviennent de l'interface ouverte EOS de la Commission européenne (https://ec.europa.eu/taxation_customs/dds2/eos/). L'interface accepte au plus 10 numéros par demande et répond, pour chaque numéro, son statut et son motif.
+
+# Page de contrôle (check.php)
+EosValidationCheckOnEOS=Contrôler sur l'interface EOS UE
+EosValidationHelpCheckEori=Contrôler ce numéro EORI sur l'interface de validation EOS de la Commission européenne
+EosValidationRunCheck=Lancer le contrôle
+EosValidationLastResult=Résultat du dernier contrôle
+EosValidationHistory=Historique des contrôles
+EosValidationNoHistory=Aucun contrôle n'a encore été effectué pour cette cible.
+EosValidationNumber=Numéro
+EosValidationStatus=Statut
+EosValidationStatusOk=Valide
+EosValidationStatusKo=Non valide
+EosValidationEoriSlot=Identifiant professionnel EORI (emplacement %s)
+EosValidationNoEori=Aucun numéro EORI n'est renseigné dans l'identifiant professionnel %s. Renseignez-le d'abord sur la fiche du tiers ou de la société.
+EosValidationErrorInvalidFormat=Le format du numéro EORI n'est pas valide. Un EORI valide commence par 2 lettres et compte au plus 17 caractères.
+EosValidationErrorEmptyAnswer=L'interface EOS n'a renvoyé aucun résultat pour ce numéro.
+
+# Champs de la réponse (lignes de résultat EORI)
+EosValidationFieldName=Nom
+EosValidationFieldStreet=Rue
+EosValidationFieldPostalCode=Code postal
+EosValidationFieldCity=Ville
+EosValidationFieldCountry=Pays
+
+# Types de contrôle
+EosValidationTypeEori=EORI
+EosValidationTypeRex=REX
+EosValidationTypeCd=CD
+EosValidationTypeAeo=AEO
+
+# Page de configuration (admin/config.php)
+EosValidationConfigEoriSlot=Identifiant professionnel contenant le numéro EORI
+EosValidationConfigEoriSlotHelp=Emplacement d'identifiant professionnel (1 à 10) de la fiche tiers et de la page société qui contient le numéro EORI à contrôler. Le lien de contrôle est affiché à côté de cet emplacement.
+EosValidationConfigTimeout=Délai d'attente des appels EOS
+EosValidationConfigTimeoutHelp=Délai d'attente des appels SOAP vers l'interface EOS de la Commission européenne, en secondes (1 à 120).
+EosValidationSeconds=secondes

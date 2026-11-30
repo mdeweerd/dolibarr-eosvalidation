@@ -1,0 +1,4 @@
+# PLACEHOLDER: no baseline yet. The first analyse run replaces this file
+# with the generated baseline (see .github/workflows/analyse.yml).
+parameters:
+	ignoreErrors: []

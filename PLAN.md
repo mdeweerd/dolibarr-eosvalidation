@@ -1,0 +1,67 @@
+# Plan
+
+Phase 0 is the ground this repository stands on; each later phase
+closes with its test pass and its security pass (SPECIFICATION.md,
+NFR list), and a short "Done" paragraph appended under its items.
+
+## Phase 0 - Environment, scaffolding, CI (this commit)
+
+- Repository bootstrap: README, LICENSE (GPL-3.0-or-later),
+  docs/SPECIFICATION.md, this PLAN.md, TODO.md, project skill at
+  .agents/skill/eosvalidation/SKILL.md, .gitignore/.gitattributes/
+  .editorconfig, .pre-commit-config.yaml.
+- Module skeleton: descriptor modEosvalidation (numero 523700),
+  centralised main.inc.php loading through core/bootstrap.php, empty
+  hook class, client class, lib, admin pages, lang files fr_FR/en_US,
+  sql table (idempotent), check.php page skeleton.
+- CI: lint.yml (php -l through an explicit file list, pre-commit),
+  analyse.yml (phpstan + phan, Dolibarr 24.0 sources from cache),
+  test.yml (MariaDB service, Dolibarr 24.0.4 demo instance retagged
+  with install/step5.php, module deployed as a real copy, activation
+  and rights grant, one process per PHPUnit file, page smoke through
+  the router).
+- Acceptance: the pipeline is green end to end on the initial commit;
+  the module activates on the demo instance and every module page
+  opens with its marker.
+- Reserve the module id 523700 on the Dolibarr wiki page
+  "List of modules id" (external modules: >= 100000; pick a free slot
+  and adjust the descriptor + this plan in the same commit if the
+  number is taken).
+
+Done: initial commit "Initial module structure, specification, plan
+and CI" holds the full scaffolding, the EORI run path (client, check
+page, history table, setup page) and both hook links. Left to Phase 1:
+verification against the live interface, the forbidden case test and
+the remaining test coverage.
+
+## Phase 1 - EORI live on the third party and the own company
+
+- FR-1 (EORI run, result display), FR-5 (check link + help bubble on
+  the third party card through the idprofurl hook), FR-6 (third party
+  tab, history), FR-7 (own company link through the admincompany
+  context, addHtmlHeader injection), FR-8 (history log writes), FR-9
+  (setup page values).
+- Tests: client result normalization against recorded response
+  structures; check page on the demo instance (a third party with an
+  EORI in slot 5); page smoke markers updated; activation replay
+  (off/on) proven by a test.
+- Security pass: who may reach the pages (right check), forbidden
+  case asserted, inputs validated (NFR-4), outputs escaped (NFR-5),
+  entity binding of the history rows (NFR-7).
+
+## Phase 2 - REX, CD, AEO
+
+- FR-2, FR-3, FR-4: the check page gains the type selector; the
+  client methods and their normalizations land with their tests and
+  their smoke markers.
+
+## Phase 3 - Polish and publication
+
+- Blocking option study (never default on), retention question of the
+  log table, DoliStore packaging rules (English description, zip with
+  the module directory at the root), module page on the Dolibarr wiki.
+
+## Later / on demand
+
+- REST API exposure of a check; batch page over third parties; UK
+  HMRC EORI checks; other EU customs services.

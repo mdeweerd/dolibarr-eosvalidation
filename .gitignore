@@ -1,0 +1,8 @@
+.aider*
+*.swp
+*.log
+dolibarr/
+dolibarr.tar.gz
+phan.phar
+phpstan.phar
+phpunit.phar

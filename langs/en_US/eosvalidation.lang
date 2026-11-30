@@ -1,0 +1,46 @@
+# Language file for module eosvalidation (en_US).
+#
+# Keys are referenced as they are written in the code, case by case
+# (Translate::trans is case sensitive for module keys).
+
+# Descriptor and pages
+EOSValidation=EOS validation
+EosValidationDesc=EU EOS validation (EORI, REX, CD, AEO)
+EosValidationDescLong=Adds a check link with a help bubble next to the EORI number of a third party and of the own company, runs the validation against the European Commission EOS open interface (EORI, REX, CD, AEO) and keeps the history of the checks run.
+EosValidationAboutInterface=Data comes from the European Commission EOS open interface (https://ec.europa.eu/taxation_customs/dds2/eos/). The interface accepts at most 10 numbers per request and answers the status of each number with its reason.
+
+# Check page (check.php)
+EosValidationCheckOnEOS=Check on the EU EOS interface
+EosValidationHelpCheckEori=Check this EORI number on the European Commission EOS validation interface
+EosValidationRunCheck=Run the check
+EosValidationLastResult=Result of the last run
+EosValidationHistory=Check history
+EosValidationNoHistory=No check has been run for this target yet.
+EosValidationNumber=Number
+EosValidationStatus=Status
+EosValidationStatusOk=Valid
+EosValidationStatusKo=Not valid
+EosValidationEoriSlot=EORI professional id (slot %s)
+EosValidationNoEori=No EORI number is set in professional id %s. Set it on the third party or company record first.
+EosValidationErrorInvalidFormat=The EORI number format is not valid. A valid EORI starts with 2 letters and holds at most 17 characters.
+EosValidationErrorEmptyAnswer=The EOS interface returned no result for this number.
+
+# Answer fields (EORI result lines)
+EosValidationFieldName=Name
+EosValidationFieldStreet=Street
+EosValidationFieldPostalCode=Postal code
+EosValidationFieldCity=City
+EosValidationFieldCountry=Country
+
+# Check types
+EosValidationTypeEori=EORI
+EosValidationTypeRex=REX
+EosValidationTypeCd=CD
+EosValidationTypeAeo=AEO
+
+# Setup page (admin/config.php)
+EosValidationConfigEoriSlot=Professional id holding the EORI number
+EosValidationConfigEoriSlotHelp=Professional id slot (1 to 10) of the third party card and of the own company page that holds the EORI number to check. The check link is shown next to this slot.
+EosValidationConfigTimeout=Timeout of the EOS calls
+EosValidationConfigTimeoutHelp=Timeout of the SOAP calls to the European Commission EOS interface, in seconds (1 to 120).
+EosValidationSeconds=seconds
