@@ -136,10 +136,12 @@ PHPCONF
 #   is the whole upgrade - step5.php, the final step of Dolibarr's own
 #   upgrade path.
 # - crossed series: upgrade.php replays the migration scripts of the
-#   range (e.g. 24.0.0-25.0.0.sql), then step5.php sets the tag. The
-#   tag may sit above the running program (25.0.0 against a 25.0.0-beta
-#   core): versioncompare ranks a beta suffix below its release, so the
-#   program is never seen as higher and no page redirects.
+#   range (e.g. 24.0.0-25.0.0.sql), then step5.php sets the tag.
+# step5.php tags the database with the DOL_VERSION of the running
+# sources, whatever versionto says: a 25.0.0-beta core tags 25.0.0-beta
+# (the most faithful state - the tag then equals DOL_VERSION, so no
+# page ever redirects), a 24.0.4 tag core tags 24.0.4. The verification
+# below expects exactly that value, read back from version.inc.php.
 # The tag must actually land: fail, not warn.
 dumpversion="${DOLIBARR_DUMP_VERSION}"
 rm -f "${documents}/install.lock"
@@ -150,13 +152,14 @@ else
 	migrationtarget="${DOLIBARR_TARGET_VERSION%.*}.0"
 	echo "Migrating the demo database from ${dumpversion} to ${migrationtarget}"
 	(cd "${DOLIBARR_HTDOCS}/install" && php upgrade.php "${dumpversion}" "${migrationtarget}")
-	echo "Tagging the migrated database at ${DOLIBARR_TARGET_VERSION}"
+	echo "Tagging the migrated database with the core version"
 	(cd "${DOLIBARR_HTDOCS}/install" && php step5.php "${dumpversion}" "${DOLIBARR_TARGET_VERSION}")
 fi
 
+expected=$(php -r "require '${DOLIBARR_HTDOCS}/version.inc.php'; echo DOL_VERSION;")
 tagged=$("${mysql[@]}" "${DB_NAME}" -N -B -e "SELECT value FROM llx_const WHERE name = 'MAIN_VERSION_LAST_UPGRADE';")
-if [ "${tagged}" != "${DOLIBARR_TARGET_VERSION}" ]; then
-	echo "ERROR: the demo database is not tagged at ${DOLIBARR_TARGET_VERSION} (got '${tagged}')." >&2
+if [ "${tagged}" != "${expected}" ]; then
+	echo "ERROR: the demo database is not tagged at ${expected}, the DOL_VERSION of the fetched sources (got '${tagged}')." >&2
 	exit 1
 fi
 
