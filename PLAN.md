@@ -16,10 +16,12 @@ NFR list), and a short "Done" paragraph appended under its items.
   sql table (idempotent), check.php page skeleton.
 - CI: lint.yml (php -l through an explicit file list, pre-commit),
   analyse.yml (phpstan + phan, Dolibarr 24.0 sources from cache),
-  test.yml (MariaDB service, Dolibarr 24.0.4 demo instance retagged
-  with install/step5.php, module deployed as a real copy, activation
+  test.yml (MariaDB service, module deployed as a real copy, activation
   and rights grant, one process per PHPUnit file, page smoke through
-  the router).
+  the router) over a Dolibarr matrix: the latest 24.0 tag (demo dump
+  retagged with install/step5.php) and the 25 series (branch head
+  pinned per run, 24.0.0 demo dump migrated with install/upgrade.php
+  then step5.php, first 25 tag as soon as it is published).
 - Acceptance: the pipeline is green end to end on the initial commit;
   the module activates on the demo instance and every module page
   opens with its marker.
@@ -32,7 +34,9 @@ Done: initial commit "Initial module structure, specification, plan
 and CI" holds the full scaffolding, the EORI run path (client, check
 page, history table, setup page) and both hook links. Left to Phase 1:
 verification against the live interface, the forbidden case test and
-the remaining test coverage.
+the remaining test coverage. The test matrix was extended afterwards
+to the 25 series (branch head, 25.0.0-beta, demo dump migrated with
+install/upgrade.php) on top of the 24.0.4 tag.
 
 ## Phase 1 - EORI live on the third party and the own company
 

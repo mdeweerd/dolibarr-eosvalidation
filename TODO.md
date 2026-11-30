@@ -13,3 +13,7 @@ git history and in the action log.
 - [ ] Phase 1 (PLAN.md): verify the EORI run against the live EOS
       interface (third party link, own company link, check page,
       history), close the remaining test gaps.
+- [ ] When Dolibarr publishes the first 25 tag (beta, alpha or
+      stable): switch the 25 matrix entry of test.yml from the
+      `develop` ref to that tag, keep its target/dump versions in
+      line, and re-check the static analysis ref of analyse.yml.

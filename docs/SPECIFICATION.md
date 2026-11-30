@@ -52,7 +52,10 @@ UI where the identifiers live.
 
 ## Hard constraints
 
-- Target platform: Dolibarr 24.x (the CI instance runs 24.0.4).
+- Target platform: Dolibarr 24.x and 25.x (the CI instances run the
+  latest 24.0 tag and the 25 series: today its branch head,
+  25.0.0-beta, the 24.0.0 demo dump migrated with install/upgrade.php,
+  and the first 25 tag as soon as it is published).
 - Deployment: external module under `htdocs/custom/eosvalidation`;
   the repository root IS the module directory.
 - No Dolibarr core file modification: hooks and the `idprofurl` /
@@ -193,9 +196,10 @@ and the setup page): `EOSVALIDATION_EORI_IDPROF` (default 5),
 ## Acceptance criteria summary
 
 The CI pipeline proves: syntax lint, pre-commit, phpstan and phan
-clean for new code, PHPUnit files green against a real Dolibarr 24.0.4
-demo instance, page smoke over every module page with markers, and
-the activation replay (off/on cycle) in the test suite.
+clean for new code, PHPUnit files green against real Dolibarr demo
+instances (the latest 24.0 tag and the 25 series), page smoke over
+every module page with markers, and the activation replay (off/on
+cycle) in the test suite.
 
 ## Out of scope
 

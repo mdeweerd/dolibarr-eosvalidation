@@ -17,17 +17,34 @@
 # against a real Dolibarr. Adapted from the Dolibarr community-modules
 # instance action, in the layout of mdeweerd/dolibarr-mcp (GitHub
 # Actions): the Dolibarr sources come from the actions/cache entry of the
-# workflow (DOLIBARR_ROOT), the demo dump is retagged with step5.php.
+# workflow (DOLIBARR_ROOT). Two paths bring the demo dump to the target
+# version:
+# - same series (DOLIBARR_DUMP_VERSION and DOLIBARR_TARGET_VERSION share
+#   their x.y): the dump is retagged with step5.php, the final step of
+#   Dolibarr's own upgrade path, the workflow guard having proved the
+#   branch carries no x.y.z migration script in the series;
+# - crossed series (the 25 branch still ships the 24.0.0 dump): the dump
+#   is migrated with upgrade.php, which replays the migration scripts,
+#   then step5.php sets the version tag.
 set -euo pipefail
 
 : "${DB_HOST:=127.0.0.1}" ; : "${DB_PORT:=3306}" ; : "${DB_NAME:=dolibarr}"
 : "${DB_USER:=root}" ; : "${DB_PASSWORD:=dolibarr}"
 : "${DOLIBARR_TEST_REF:?must be set (see the workflow env)}"
+: "${DOLIBARR_TARGET_VERSION:=}"
+: "${DOLIBARR_DUMP_VERSION:=}"
 : "${DOLIBARR_ROOT:=/home/runner/dolibarr}"
+# Defaults for a same-series tag: the target version is the ref itself,
+# and the dump is the .0 of the series it belongs to.
+if [ -z "${DOLIBARR_TARGET_VERSION}" ]; then
+	DOLIBARR_TARGET_VERSION="${DOLIBARR_TEST_REF}"
+fi
+if [ -z "${DOLIBARR_DUMP_VERSION}" ]; then
+	DOLIBARR_DUMP_VERSION="${DOLIBARR_TARGET_VERSION%.*}.0"
+fi
 export DOLIBARR_HTDOCS="${DOLIBARR_ROOT}/htdocs"
 export DOLIBARR_DOCUMENTS_ROOT="${DOLIBARR_ROOT}/documents"
 root="${DOLIBARR_ROOT}"
-major="${DOLIBARR_TEST_REF%%.*}"
 
 mysql=(mysql --host "${DB_HOST}" --port "${DB_PORT}" -u"${DB_USER}" -p"${DB_PASSWORD}")
 
@@ -42,10 +59,11 @@ done
 "${mysql[@]}" -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8 COLLATE utf8_unicode_ci;"
 
 # The release ships the dump of its own demo database at the .0 of its
-# series; loading an older dump would mean driving the migration.
-dump=$(find "${root}/dev/initdemo" -maxdepth 1 -name "mysqldump_dolibarr_${major}.*.sql" 2>/dev/null | sort | head -n 1)
-if [ -z "${dump}" ]; then
-	echo "ERROR: no demo dump for Dolibarr ${major} in ${root}/dev/initdemo/" >&2
+# series; the 25 branch still carries the 24.0.0 one, which the crossed
+# series path below migrates.
+dump="${root}/dev/initdemo/mysqldump_dolibarr_${DOLIBARR_DUMP_VERSION}.sql"
+if [ ! -f "${dump}" ]; then
+	echo "ERROR: no demo dump ${dump}" >&2
 	ls "${root}/dev/initdemo/" >&2 || true
 	exit 1
 fi
@@ -109,26 +127,36 @@ cat > "${DOLIBARR_HTDOCS}/conf/conf.php" <<PHPCONF
 \$dolibarr_main_instance_unique_id='cieosvalidation';
 PHPCONF
 
-# The demo dump is the .0 of the series (e.g. 24.0.0) while the core is a
-# later patch of it (DOLIBARR_TEST_REF): main.inc.php redirects every
-# page to the install screen while MAIN_VERSION_LAST_UPGRADE differs
-# from DOL_VERSION. The workflow guard proved the branch carries no x.y.z
-# migration scripts, so retagging the database with the core version is
-# the whole upgrade - done with step5.php, the final step of Dolibarr's
-# own upgrade path. The tag must actually land: fail, not warn.
-dumpversion=$(basename "${dump}")
-dumpversion="${dumpversion#mysqldump_dolibarr_}"
-dumpversion="${dumpversion%.sql}"
-echo "Retagging the demo database from ${dumpversion} to ${DOLIBARR_TEST_REF}"
-# A restored sources cache also restores documents/install.lock from the
-# previous run; step5 refuses to retag while it exists. It is re-created
-# below once the retag has landed.
+# The demo dump carries the version it was dumped at (e.g. 24.0.0) while
+# the target version is DOLIBARR_TARGET_VERSION: main.inc.php redirects
+# every page to the install screen while MAIN_VERSION_LAST_UPGRADE
+# differs from DOL_VERSION and the program is higher. Two paths:
+# - same series: the workflow guard proved the branch carries no x.y.z
+#   migration scripts, so retagging the database with the core version
+#   is the whole upgrade - step5.php, the final step of Dolibarr's own
+#   upgrade path.
+# - crossed series: upgrade.php replays the migration scripts of the
+#   range (e.g. 24.0.0-25.0.0.sql), then step5.php sets the tag. The
+#   tag may sit above the running program (25.0.0 against a 25.0.0-beta
+#   core): versioncompare ranks a beta suffix below its release, so the
+#   program is never seen as higher and no page redirects.
+# The tag must actually land: fail, not warn.
+dumpversion="${DOLIBARR_DUMP_VERSION}"
 rm -f "${documents}/install.lock"
-(cd "${DOLIBARR_HTDOCS}/install" && php step5.php "${dumpversion}" "${DOLIBARR_TEST_REF}")
+if [ "${dumpversion%.*}" = "${DOLIBARR_TARGET_VERSION%.*}" ]; then
+	echo "Retagging the demo database from ${dumpversion} to ${DOLIBARR_TARGET_VERSION}"
+	(cd "${DOLIBARR_HTDOCS}/install" && php step5.php "${dumpversion}" "${DOLIBARR_TARGET_VERSION}")
+else
+	migrationtarget="${DOLIBARR_TARGET_VERSION%.*}.0"
+	echo "Migrating the demo database from ${dumpversion} to ${migrationtarget}"
+	(cd "${DOLIBARR_HTDOCS}/install" && php upgrade.php "${dumpversion}" "${migrationtarget}")
+	echo "Tagging the migrated database at ${DOLIBARR_TARGET_VERSION}"
+	(cd "${DOLIBARR_HTDOCS}/install" && php step5.php "${dumpversion}" "${DOLIBARR_TARGET_VERSION}")
+fi
 
 tagged=$("${mysql[@]}" "${DB_NAME}" -N -B -e "SELECT value FROM llx_const WHERE name = 'MAIN_VERSION_LAST_UPGRADE';")
-if [ "${tagged}" != "${DOLIBARR_TEST_REF}" ]; then
-	echo "ERROR: step5 did not tag the demo database at ${DOLIBARR_TEST_REF} (got '${tagged}')." >&2
+if [ "${tagged}" != "${DOLIBARR_TARGET_VERSION}" ]; then
+	echo "ERROR: the demo database is not tagged at ${DOLIBARR_TARGET_VERSION} (got '${tagged}')." >&2
 	exit 1
 fi
 

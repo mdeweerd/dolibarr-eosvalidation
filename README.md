@@ -34,7 +34,7 @@ requests per second limit).
 
 ## Requirements
 
-- Dolibarr 24.x.
+- Dolibarr 24.x or 25.x.
 - PHP with the SoapClient extension enabled and outgoing HTTPS access
   to `ec.europa.eu`.
 

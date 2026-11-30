@@ -1,11 +1,19 @@
 # Instance tests of the module against a real Dolibarr: the PHPUnit files
 # of test/phpunit, one process per file, then the page smoke over the
 # pages the module adds. The instance setup (MariaDB service, Dolibarr
-# sources and demo dump held by the actions/cache entry, demo dump
-# retagged with install/step5.php, conf.php with forced authentication)
-# follows mdeweerd/dolibarr-mcp (.github/workflows/integration.yml),
-# adapted to a PHP module: the repository root IS the module, deployed
-# as a real copy in htdocs/custom the way a developer does it.
+# sources and demo dump held by the actions/cache entry, conf.php with
+# forced authentication) follows mdeweerd/dolibarr-mcp
+# (.github/workflows/integration.yml), adapted to a PHP module: the
+# repository root IS the module, deployed as a real copy in
+# htdocs/custom the way a developer does it.
+#
+# Two Dolibarr targets run in matrix:
+# - the latest 24.0 tag: the demo dump of the series, retagged with
+#   install/step5.php (the guard step proves the retag is sound),
+# - the 25 series: no 25 tag exists yet, so the branch head is pinned
+#   per run and the 24.0.0 demo dump is migrated with install/upgrade.php
+#   then step5.php. As soon as Dolibarr publishes the first 25 tag
+#   (beta, alpha or stable), the matrix ref switches to it.
 name: test
 permissions:
   contents: read
@@ -19,10 +27,6 @@ env:
   DOLIBARR_ROOT: /home/runner/dolibarr
   DOLIBARR_HTDOCS: /home/runner/dolibarr/htdocs
   DOLIBARR_DOCUMENTS_ROOT: /home/runner/dolibarr/documents
-  # Dolibarr release the test instance runs against. The demo dump ships
-  # at the .0 of the series; the guard step below proves the retag with
-  # step5.php is sound for this exact tag.
-  DOLIBARR_TEST_REF: "24.0.4"
   MODULE: eosvalidation
   MODULE_CLASS: modEosvalidation
   RIGHTS_CLASS: eosvalidation
@@ -36,6 +40,25 @@ env:
 jobs:
   phpunit-smoke:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # dolibarr-ref: the ref fetched (tag or branch).
+        # dolibarr-target: the version the database ends at
+        # (MAIN_VERSION_LAST_UPGRADE).
+        # dolibarr-dump: the demo dump shipped in that ref; the 25
+        # branch still carries the 24.0.0 one, so its job migrates.
+        include:
+          - dolibarr-ref: "24.0.4"
+            dolibarr-target: "24.0.4"
+            dolibarr-dump: "24.0.0"
+          - dolibarr-ref: "develop"
+            dolibarr-target: "25.0.0"
+            dolibarr-dump: "24.0.0"
+    env:
+      DOLIBARR_TEST_REF: ${{ matrix.dolibarr-ref }}
+      DOLIBARR_TARGET_VERSION: ${{ matrix.dolibarr-target }}
+      DOLIBARR_DUMP_VERSION: ${{ matrix.dolibarr-dump }}
     services:
       mariadb:
         image: mariadb:11.4
@@ -52,55 +75,96 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The Dolibarr download IS the cache: keyed on the test ref, holding
-      # the extracted sources and the demo dump, so nothing Dolibarr-side
-      # is redone per pipeline unless the ref changes.
+      # A tag is fetched and cached by name; a branch is pinned to its
+      # head commit first, so the cache key moves with the branch and
+      # never serves a stale tree. The resolved ref also gives the raw
+      # path of the demo dump below.
+      - name: Resolve the Dolibarr ref to fetch
+        id: resolve
+        run: |
+          set -euo pipefail
+          ref="${DOLIBARR_TEST_REF}"
+          if [[ "${ref}" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "archive-url=https://github.com/Dolibarr/dolibarr/archive/refs/tags/${ref}.tar.gz" >> "${GITHUB_OUTPUT}"
+            echo "resolved-ref=${ref}" >> "${GITHUB_OUTPUT}"
+            echo "cache-key=dolibarr-test-${ref}-v2" >> "${GITHUB_OUTPUT}"
+          else
+            sha=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors \
+              "https://api.github.com/repos/Dolibarr/dolibarr/commits/${ref}" | jq -r '.sha')
+            if [ -z "${sha}" ] || [ "${sha}" = "null" ]; then
+              echo "FAIL: could not resolve the head commit of ${ref}" >&2
+              exit 1
+            fi
+            echo "archive-url=https://github.com/Dolibarr/dolibarr/archive/${sha}.tar.gz" >> "${GITHUB_OUTPUT}"
+            echo "resolved-ref=${sha}" >> "${GITHUB_OUTPUT}"
+            echo "cache-key=dolibarr-test-${ref}-${sha}-v2" >> "${GITHUB_OUTPUT}"
+          fi
+
+      # The Dolibarr download IS the cache: keyed on the resolved ref,
+      # holding the extracted sources and the demo dump, so nothing
+      # Dolibarr-side is redone per pipeline unless the ref changes.
+      # Exact key only: a prefix restore would bring back a superseded
+      # branch tree.
       - name: Restore Dolibarr sources and demo dump from cache
         id: dolibarr-cache
         uses: actions/cache@v6
         with:
           path: ${{ env.DOLIBARR_ROOT }}
-          key: dolibarr-test-${{ env.DOLIBARR_TEST_REF }}-v1
-          restore-keys: |
-            dolibarr-test-${{ env.DOLIBARR_TEST_REF }}-
+          key: ${{ steps.resolve.outputs.cache-key }}
 
       - name: Download Dolibarr (cache miss only)
         if: steps.dolibarr-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          ref="${DOLIBARR_TEST_REF}"
-          maj="${ref%%.*}"
+          resolved="${{ steps.resolve.outputs.resolved-ref }}"
           mkdir -p "${DOLIBARR_ROOT}"
           # Resumable and retried: a mid-transfer reset costs the remaining
           # bytes, not the whole download.
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - \
             -o /tmp/dolibarr.tar.gz \
-            "https://github.com/Dolibarr/dolibarr/archive/refs/tags/${ref}.tar.gz"
+            "${{ steps.resolve.outputs.archive-url }}"
           tar -xzf /tmp/dolibarr.tar.gz -C "${DOLIBARR_ROOT}" --strip-components=1
           rm -f /tmp/dolibarr.tar.gz
-          # The release tarball export-ignores dev/, so the demo dump is
-          # fetched separately from the blob at the same tag.
+          # The archives export-ignore dev/, so the demo dump is
+          # fetched separately from the blob at the same resolved ref.
           mkdir -p "${DOLIBARR_ROOT}/dev/initdemo"
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - \
-            -o "${DOLIBARR_ROOT}/dev/initdemo/mysqldump_dolibarr_${maj}.0.0.sql" \
-            "https://raw.githubusercontent.com/Dolibarr/dolibarr/${ref}/dev/initdemo/mysqldump_dolibarr_${maj}.0.0.sql"
+            -o "${DOLIBARR_ROOT}/dev/initdemo/mysqldump_dolibarr_${DOLIBARR_DUMP_VERSION}.sql" \
+            "https://raw.githubusercontent.com/Dolibarr/dolibarr/${resolved}/dev/initdemo/mysqldump_dolibarr_${DOLIBARR_DUMP_VERSION}.sql"
 
-      # Fail loudly when the step5.php retag would be unsound: the demo
-      # dump is the .0 of the series, so the branch must carry no x.y.z
-      # migration scripts within the same minor series.
-      - name: Guard the step5 retag against x.y.z migration scripts
+      # Two ways to bring the demo database to the target version, and a
+      # guard for each, run before anything else:
+      # - same series: the retag with step5.php is only sound when the
+      #   branch carries no x.y.z migration scripts within the series,
+      # - crossed series: the migration path needs the series script
+      #   (e.g. 24.0.0-25.0.0.sql) to exist.
+      - name: Guard the database upgrade path of this ref
         run: |
           set -euo pipefail
-          ref="${DOLIBARR_TEST_REF}"
-          series="${ref%.*}"
-          hits=$(find "${DOLIBARR_ROOT}/htdocs/install" \( -name "${series}.*-${series}.*.sql" -o -name "${series}.*-${series}.*.php" \) 2>/dev/null || true)
-          if [ -n "${hits}" ]; then
-            echo "FAIL: Dolibarr ${ref} carries x.y.z migration scripts for ${series};" >&2
-            echo "${hits}" >&2
-            echo "the demo dump is ${series}.0 and cannot be retagged to ${ref} with step5.php." >&2
-            exit 1
+          dumpseries="${DOLIBARR_DUMP_VERSION%.*}"
+          targetseries="${DOLIBARR_TARGET_VERSION%.*}"
+          if [ "${dumpseries}" = "${targetseries}" ]; then
+            ref="${DOLIBARR_TARGET_VERSION}"
+            series="${ref%.*}"
+            hits=$(find "${DOLIBARR_ROOT}/htdocs/install" \( -name "${series}.*-${series}.*.sql" -o -name "${series}.*-${series}.*.php" \) 2>/dev/null || true)
+            if [ -n "${hits}" ]; then
+              echo "FAIL: Dolibarr ${ref} carries x.y.z migration scripts for ${series};" >&2
+              echo "${hits}" >&2
+              echo "the demo dump is ${series}.0 and cannot be retagged to ${ref} with step5.php." >&2
+              exit 1
+            fi
+            echo "OK: no ${series}.x migration scripts; step5 retag is sound"
+          else
+            tmajor="${DOLIBARR_TARGET_VERSION%%.*}"
+            migdir="${DOLIBARR_ROOT}/htdocs/install/mysql/migration"
+            hits=$(find "${migdir}" -maxdepth 1 -name "${DOLIBARR_DUMP_VERSION}-${tmajor}.*.sql" 2>/dev/null || true)
+            if [ -z "${hits}" ]; then
+              echo "FAIL: no migration script from ${DOLIBARR_DUMP_VERSION} to ${targetseries} in ${migdir};" >&2
+              echo "the demo dump cannot be migrated to ${DOLIBARR_TARGET_VERSION}." >&2
+              exit 1
+            fi
+            echo "OK: migration script(s) found: $(echo "${hits}" | xargs -n1 basename | tr '\n' ' ')"
           fi
-          echo "OK: no ${series}.x migration scripts in ${ref}; step5 retag is sound"
 
       # Dolibarr documents its maximum PHP version in
       # htdocs/install/check.php ($arrayphpmaxversionwarning); the enforce
@@ -114,7 +178,7 @@ jobs:
             exit 1
           fi
           echo "DOLIBARR_MAX_PHP=${max}" >> "${GITHUB_ENV}"
-          echo "Dolibarr ${DOLIBARR_TEST_REF} max PHP: ${max}"
+          echo "Dolibarr ${DOLIBARR_TARGET_VERSION} max PHP: ${max}"
 
       - name: Set up PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -179,11 +243,9 @@ jobs:
       # One process per test file: a fatal in one file takes that file
       # down, not the whole suite. The test files bootstrap themselves
       # against the htdocs of this instance (TARGET_HTDOCS).
-      # One process per test file: a fatal in one file takes that file
-      # down, not the whole suite. The test files bootstrap themselves
-      # against the htdocs of this instance (TARGET_HTDOCS). The output
-      # is teed into a log the annotation step below surfaces, so a
-      # failing test file is readable from the checks page alone.
+      # The output is teed into a log the annotation step below
+      # surfaces, so a failing test file is readable from the checks
+      # page alone.
       - name: Run the PHPUnit test files
         run: |
           set -o pipefail
@@ -241,6 +303,6 @@ jobs:
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: dolibarr-server-log
+          name: dolibarr-server-log-${{ matrix.dolibarr-ref }}
           path: php-server.log
           retention-days: 2
