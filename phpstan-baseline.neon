@@ -1,4 +1,97 @@
-# PLACEHOLDER: no baseline yet. The first analyse run replaces this file
-# with the generated baseline (see .github/workflows/analyse.yml).
 parameters:
-	ignoreErrors: []
+	ignoreErrors:
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: check.php
+
+		-
+			message: '#^Method Actionseosvalidation\:\:addHtmlHeader\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/actions_eosvalidation.class.php
+
+		-
+			message: '#^Method Actionseosvalidation\:\:getIdProfUrl\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/actions_eosvalidation.class.php
+
+		-
+			message: '#^Property Actionseosvalidation\:\:\$errors type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/actions_eosvalidation.class.php
+
+		-
+			message: '#^Access to an undefined property EosValidationCheck\:\:\$error\.$#'
+			identifier: property.notFound
+			count: 2
+			path: class/eosvalidationcheck.class.php
+
+		-
+			message: '#^Method EosValidationCheck\:\:listForTarget\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationcheck.class.php
+
+		-
+			message: '#^Method EosValidationCheck\:\:listForTarget\(\) should return array\<array\> but returns int\.$#'
+			identifier: return.type
+			count: 1
+			path: class/eosvalidationcheck.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:normalizeAeoResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:normalizeCdResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:normalizeEoriResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:normalizeRexResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:retrieveAeo\(\) has parameter \$requests with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:retrieveAeo\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:validateCd\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:validateEori\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
+
+		-
+			message: '#^Method EosValidationClient\:\:validateRex\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: class/eosvalidationclient.class.php
