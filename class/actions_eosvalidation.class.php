@@ -188,7 +188,11 @@ class Actionseosvalidation
 		$slot = eosvalidation_eori_idprof_slot();
 		if ($onAdminCompany) {
 			$link = $this->checkLink(DOL_URL_ROOT.'/custom/eosvalidation/check.php?mode=owncompany');
-			$selectorJs = 'jQuery(\"#profid'.$slot.'\")';
+			// Single quoted PHP, double quotes literal: the emitted JS
+			// must be jQuery("#profid5"), not jQuery(\"#profid5\") -
+			// a backslash outside a JS string is a syntax error and
+			// the whole ready handler would die silently.
+			$selectorJs = 'jQuery("#profid'.$slot.'")';
 		} else {
 			$link = $this->checkLink(DOL_URL_ROOT.'/custom/eosvalidation/check.php?socid='.GETPOSTINT('socid'));
 			// The input of the slot in the edit form, by name: the id

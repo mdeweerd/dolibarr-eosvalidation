@@ -89,6 +89,75 @@ class HookLibLoadingTest extends TestCase
 		);
 	}
 
+	public function testAdminCompanySelectorIsValidJavaScript(): void
+	{
+		// Regression: the admincompany selector was emitted as
+		// jQuery(\"#profid5\") - a backslash outside a JS string literal
+		// is a syntax error, so the whole document.ready handler died
+		// silently and no link appeared on admin/company.php (the
+		// thirdpartycard selector was correct, which is why the card
+		// edit page worked). Run the hook with stubbed core symbols and
+		// assert the emitted JS.
+		$root = $this->moduleRoot();
+		if (!defined('DOL_URL_ROOT')) {
+			define('DOL_URL_ROOT', '');
+		}
+		if (!function_exists('eosvalidation_test_stub_getDolGlobalString')) {
+			eval('
+				function eosvalidation_test_stub_getDolGlobalString($k, $d = "") { return $d; }
+				function eosvalidation_test_stub_getNonce() { return "nonce"; }
+				function eosvalidation_test_stub_escape_htmltag($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
+				function eosvalidation_test_stub_escape_js($s) { return addslashes((string) $s); }
+				function eosvalidation_test_stub_img_picto($alt, $picto, $more = "") { return ""; }
+				function eosvalidation_test_stub_GETPOST($k, $c = "") { return isset($GLOBALS["__eos_test_get"][$k]) ? $GLOBALS["__eos_test_get"][$k] : ""; }
+				function eosvalidation_test_stub_GETPOSTINT($k) { return (int) eosvalidation_test_stub_GETPOST($k); }
+				function eosvalidation_test_stub_dol_include_once($path) { include_once ' . var_export($root, true) . ' . substr($path, strlen("/eosvalidation")); }
+			');
+		}
+		foreach (array(
+			'getDolGlobalString' => 'eosvalidation_test_stub_getDolGlobalString',
+			'getNonce' => 'eosvalidation_test_stub_getNonce',
+			'dol_escape_htmltag' => 'eosvalidation_test_stub_escape_htmltag',
+			'dol_escape_js' => 'eosvalidation_test_stub_escape_js',
+			'img_picto' => 'eosvalidation_test_stub_img_picto',
+			'GETPOST' => 'eosvalidation_test_stub_GETPOST',
+			'GETPOSTINT' => 'eosvalidation_test_stub_GETPOSTINT',
+			'dol_include_once' => 'eosvalidation_test_stub_dol_include_once',
+		) as $real => $stub) {
+			if (!function_exists($real) && function_exists($stub)) {
+				eval('function '.$real.'(...$args) { return '.$stub.'(...$args); }');
+			}
+		}
+
+		$oldUser = isset($GLOBALS['user']) ? $GLOBALS['user'] : null;
+		$oldLangs = isset($GLOBALS['langs']) ? $GLOBALS['langs'] : null;
+		$GLOBALS['user'] = new class {
+			public $admin = true;
+			public function hasRight($m, $r) { return true; }
+		};
+		$GLOBALS['langs'] = new class {
+			public function load($f) {}
+			public function transnoentities($k) { return $k; }
+		};
+		$GLOBALS['__eos_test_get'] = array('action' => '', 'socid' => '0');
+
+		require_once $root.'/class/actions_eosvalidation.class.php';
+		$actions = new Actionseosvalidation(null);
+		$actions->addHtmlHeader(array('context' => 'admincompany,globaladmin'));
+		$out = (string) $actions->resprints;
+
+		$GLOBALS['user'] = $oldUser;
+		$GLOBALS['langs'] = $oldLangs;
+		unset($GLOBALS['__eos_test_get']);
+
+		self::assertMatchesRegularExpression(
+			'/jQuery\("#profid\d+"\)/',
+			$out,
+			'the admincompany selector must be valid JS: jQuery("#profid5"), no backslash outside a string'
+		);
+		self::assertStringNotContainsString('jQuery(\\"', $out, 'the emitted selector must not contain an escaped quote outside a JS string');
+	}
+
 	public function testEveryHookContextPageIsSmoked(): void
 	{
 		// The core pages the module hooks into (descriptor
