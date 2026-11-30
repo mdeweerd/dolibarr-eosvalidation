@@ -70,18 +70,18 @@ class HookLibLoadingTest extends TestCase
 		}
 	}
 
-	public function testCheckLinkOpensInPopupLikeTheCoreVatCheck(): void
+	public function testCheckLinkOpensInPageDialog(): void
 	{
-		// FR-5/FR-7: the check link opens the check page in a popup via
-		// newpopup() (the window.open wrapper of core/js/lib_head.js.php,
-		// the mechanism of the core VAT check), keeping a real href so
-		// the page still opens without JavaScript.
+		// FR-5/FR-7: the check link opens the check page in an in-page
+		// modal dialog (jQuery UI dialog + iframe, the core dialog
+		// mechanism) requesting dol_openinpopup=1 so the page renders
+		// without menus; newpopup() stays only as fallback. The real
+		// href stays, so without JavaScript the page still opens in the
+		// current tab.
 		$code = (string) file_get_contents($this->moduleRoot().'/class/actions_eosvalidation.class.php');
-		self::assertMatchesRegularExpression(
-			'/onclick="newpopup\(/',
-			$code,
-			'the check link must open the check page in a popup with newpopup(), like the core VAT check'
-		);
+		self::assertStringContainsString('eosvalidation-dialog', $code, 'the check link must build an in-page dialog');
+		self::assertMatchesRegularExpression('/\.dialog\(\{/', $code, 'the check link must open a jQuery UI dialog');
+		self::assertStringContainsString('dol_openinpopup=1', $code, 'the dialog must load the check page with dol_openinpopup=1 (no menus)');
 		self::assertMatchesRegularExpression(
 			'/<a class="eosvalidation-check" href="\'/',
 			$code,

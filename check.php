@@ -48,11 +48,12 @@ if (!$user->hasRight('eosvalidation', 'read')) {
 }
 
 // Only the target of the check, the check type and the popup flag are
-// read from the request. popup=1 is set by the check links, which open
-// this page through newpopup() like the core VAT check.
+// read from the request. dol_openinpopup=1 is set by the check links,
+// which open this page in an in-page dialog: the core reads the same
+// parameter to render the page without the top and left menus.
 $socid = GETPOSTINT('socid');
 $mode = GETPOST('mode', 'aZ09');
-$popup = (GETPOSTINT('popup') > 0);
+$popup = (GETPOSTINT('dol_openinpopup') > 0);
 $owncompany = ($mode === 'owncompany' && $socid <= 0);
 $backtopage = '';
 
@@ -280,8 +281,9 @@ if ($action === 'check' && GETPOST('token', 'alpha') === newToken()) {
 $title = $langs->transnoentities('EosValidationCheckOnEOS');
 $helpUrl = 'module-eosvalidation-Check';
 
-// In a popup the body gets the marginpopup class, like the core VAT
-// check popup page (checkVatPopup.php) does.
+// In a dialog popup the body gets the marginpopup class, like the
+// core VAT check popup page (checkVatPopup.php) does; the menus are
+// already skipped by the core through dol_openinpopup.
 llxHeader('', $title, $helpUrl, '', 0, 0, '', '', '', $popup ? 'marginpopup' : '');
 
 if (is_object($object) && $object->id > 0) {

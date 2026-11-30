@@ -112,10 +112,12 @@ injected next to the EORI input (`idprof<slot>`) through the
 `thirdpartycard` hook context and `addHtmlHeader`, the way the core
 shows its VAT check link next to the `tva_intra` input of the same
 form (the `idprofurl` hook only runs in view mode).
-The link opens the check page in a popup with `newpopup()` (the
-`window.open` wrapper of `core/js/lib_head.js.php`), the mechanism of
-the core VAT check; the real href stays so the page still opens
-without JavaScript. The link appears only when the id slot is the
+The link opens the check page in an in-page modal dialog (jQuery UI
+`dialog` + iframe, the core dialog mechanism), not in a browser
+window; the dialog loads the page with `dol_openinpopup=1`, the core
+parameter that suppresses the top and left menus. `newpopup()` stays
+as fallback when jQuery UI is absent, and the real href stays so the
+page still opens without JavaScript. The link appears only when the id slot is the
 configured EORI slot, the third party has a non-empty value there, and
 the user holds the module right. Acceptance: the row of the EORI slot
 holds the link with its help picto on the demo data (slot 5 filled),
@@ -137,7 +139,7 @@ the check page of the own company (EORI read from
 `addHtmlHeader` method (llXHeader runs it at the end of `<head>`,
 after the core jQuery include), injecting a small jQuery append after
 the input of the configured slot. Like FR-5, the link opens the check
-page in a popup with `newpopup()`. Acceptance: the link sits next to
+page in an in-page modal dialog (`dol_openinpopup=1`). Acceptance: the link sits next to
 the input, opens the own company check page in a popup, and the page
 shows the stored `MAIN_INFO_PROFID5` value.
 

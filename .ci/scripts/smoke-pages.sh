@@ -111,11 +111,11 @@ for page in "${pages[@]}"; do
 			# script block (json_encode keeps the substrings intact); on
 			# societe/card.php the core prints the getIdProfUrl resprints
 			# next to the EORI value.
-			*/admin/company.php*) expect='eosvalidation-check newpopup' ;;
+			*/admin/company.php*) expect='eosvalidation-check eosvalidation-dialog' ;;
 			# The card in view mode carries the getIdProfUrl link, the
 			# card in edit mode (action=edit) the addHtmlHeader link
 			# injected next to the idprof<slot> input.
-			*/societe/card.php*) expect='eosvalidation-check newpopup' ;;
+			*/societe/card.php*) expect='eosvalidation-check eosvalidation-dialog' ;;
 		esac
 		marker_missing=''
 		for one in ${expect}; do

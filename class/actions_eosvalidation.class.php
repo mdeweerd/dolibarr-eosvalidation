@@ -52,11 +52,14 @@ class Actionseosvalidation
 	 * The check link shown next to the EORI entry of a third party
 	 * (FR-5). Helper shared by the two hooks.
 	 *
-	 * The link opens the check page in a popup, the way the core VAT
-	 * check does: onclick calls newpopup() (the window.open wrapper of
-	 * core/js/lib_head.js.php, loaded by llxHeader on every page) and
-	 * the real href stays, so without JavaScript the link still opens
-	 * the page in the current tab.
+	 * The link opens the check page in an in-page modal dialog (jQuery
+	 * UI dialog, the core dialog mechanism), not in a browser window:
+	 * the dialog holds an iframe of the check page requested with
+	 * dol_openinpopup=1, the core parameter that makes llxHeader render
+	 * the page without the top and left menus. If jQuery UI is absent,
+	 * the onclick falls back to newpopup() (the window.open wrapper of
+	 * core/js/lib_head.js.php). The real href stays, so without
+	 * JavaScript the link still opens the page in the current tab.
 	 *
 	 * @param  string $url    URL of the check page
 	 * @return string         The link HTML with its help bubble (NFR-8)
@@ -67,15 +70,18 @@ class Actionseosvalidation
 
 		$langs->load('eosvalidation@eosvalidation');
 		$label = $langs->transnoentities('EosValidationCheckOnEOS');
-		// The popup variant of the page (marginpopup body class).
-		$url .= (strpos($url, '?') === false ? '?' : '&') . 'popup=1';
-		// dol_escape_js keeps the strings valid inside the onclick
-		// attribute (quotes, newlines); the attribute itself is double
-		// quoted and the JS uses single quotes only.
+		// The dialog variant of the page: no menus (core parameter).
+		$url .= (strpos($url, '?') === false ? '?' : '&') . 'dol_openinpopup=1';
+		// dol_escape_js keeps the strings valid inside the JS; the
+		// onclick attribute itself is HTML-escaped as a whole.
 		$jsurl = dol_escape_js($url);
 		$jstitle = dol_escape_js($label);
+		$onclick = 'if (jQuery.ui && jQuery.ui.dialog) {'
+			.'jQuery(\'<div class="eosvalidation-dialog"><iframe src="'.$jsurl.'" style="width:100%;height:100%;border:0"></iframe></div>\')'
+			.'.dialog({title:\''.$jstitle.'\', width:900, height:650, modal:true});'
+			.'} else { newpopup(\''.$jsurl.'\',\''.$jstitle.'\',900,650); } return false;';
 		// NFR-8: help bubble on the link, hover and touch.
-		$link = '<a class="eosvalidation-check" href="'.dol_escape_htmltag($url).'" onclick="newpopup(\''.$jsurl.'\',\''.$jstitle.'\',800,600); return false;">'.dol_escape_htmltag($label).'</a>';
+		$link = '<a class="eosvalidation-check" href="'.dol_escape_htmltag($url).'" onclick="'.dol_escape_htmltag($onclick).'">'.dol_escape_htmltag($label).'</a>';
 
 		return $link . ' ' . img_picto($langs->transnoentities('EosValidationHelpCheckEori'), 'help', 'class="pictohelp"');
 	}
