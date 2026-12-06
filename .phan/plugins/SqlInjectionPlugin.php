@@ -1742,3 +1742,764 @@ class SqlInjectionVisitor extends \Phan\PluginV3\PluginAwarePostAnalysisVisitor
 		$right = $node->children['right'] ?? null;
 
 		// Check right operand first (it's the rightmost)
+		if (is_string($right)) {
+			$lastSingleQuotePos = strrpos($right, "'");
+			$lastDoubleQuotePos = strrpos($right, '"');
+
+			if ($lastSingleQuotePos !== false && ($lastDoubleQuotePos === false || $lastSingleQuotePos > $lastDoubleQuotePos)) {
+				// Last quote is single quote, check what comes after it
+				if ($this->quoteFollowedBySafeChars($right, $lastSingleQuotePos)) {
+					return true;
+				}
+			} elseif ($lastDoubleQuotePos !== false) {
+				// Last quote is double quote, check what comes after it
+				if ($this->quoteFollowedBySafeChars($right, $lastDoubleQuotePos)) {
+					return true;
+				}
+			}
+		} elseif ($right instanceof Node && $right->kind === \ast\AST_ENCAPS_LIST) {
+			// Check if the ENCAPS_LIST contains an unclosed quote
+			if ($this->encapsListHasUnclosedQuote($right)) {
+				return true;
+			}
+		}
+
+		// Check left operand (recursively)
+		if ($left instanceof Node && $left->kind === \ast\AST_BINARY_OP && ($left->flags ?? 0) === \ast\flags\BINARY_CONCAT) {
+			if ($this->concatHasUnclosedQuote($left)) {
+				return true;
+			}
+		} elseif ($left instanceof Node && $left->kind === \ast\AST_ENCAPS_LIST) {
+			// Check if the ENCAPS_LIST contains an unclosed quote
+			if ($this->encapsListHasUnclosedQuote($left)) {
+				return true;
+			}
+		}
+
+		// Check left operand if it's a string
+		if (is_string($left)) {
+			$lastSingleQuotePos = strrpos($left, "'");
+			$lastDoubleQuotePos = strrpos($left, '"');
+
+			if ($lastSingleQuotePos !== false && ($lastDoubleQuotePos === false || $lastSingleQuotePos > $lastDoubleQuotePos)) {
+				// Last quote is single quote, check what comes after it
+				if ($this->quoteFollowedBySafeChars($left, $lastSingleQuotePos)) {
+					return true;
+				}
+			} elseif ($lastDoubleQuotePos !== false) {
+				// Last quote is double quote, check what comes after it
+				if ($this->quoteFollowedBySafeChars($left, $lastDoubleQuotePos)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if a concatenation has a first quote of the specified type (recursively through nested concatenations)
+	 *
+	 * @param Node $node The BINARY_OP concatenation node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the concatenation has a first quote of the specified type
+	 */
+	private function hasFirstQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if (!($node instanceof Node) || $node->kind !== \ast\AST_BINARY_OP || ($node->flags ?? 0) !== \ast\flags\BINARY_CONCAT) {
+			return false;
+		}
+
+		$left = $node->children['left'] ?? null;
+		if ($left instanceof Node && $left->kind === \ast\AST_BINARY_OP && ($left->flags ?? 0) === \ast\flags\BINARY_CONCAT) {
+			return $this->hasFirstQuoteOfType($left, $quoteType);
+		}
+
+		if (is_string($left)) {
+			return strpos($left, $quoteType) === 0;
+		}
+
+		// Check if left is an ENCAPS_LIST
+		if ($left instanceof Node && $left->kind === \ast\AST_ENCAPS_LIST) {
+			return $this->encapsListHasFirstQuoteOfType($left, $quoteType);
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if a concatenation has a last quote of the specified type (recursively through nested concatenations)
+	 *
+	 * @param Node $node The BINARY_OP concatenation node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the concatenation has a last quote of the specified type
+	 */
+	private function hasLastQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if (!($node instanceof Node) || $node->kind !== \ast\AST_BINARY_OP || ($node->flags ?? 0) !== \ast\flags\BINARY_CONCAT) {
+			return false;
+		}
+
+		$right = $node->children['right'] ?? null;
+		if ($right instanceof Node && $right->kind === \ast\AST_BINARY_OP && ($right->flags ?? 0) === \ast\flags\BINARY_CONCAT) {
+			return $this->hasLastQuoteOfType($right, $quoteType);
+		}
+
+		if (is_string($right)) {
+			return substr($right, -1) === $quoteType;
+		}
+
+		// Check if right is an ENCAPS_LIST
+		if ($right instanceof Node && $right->kind === \ast\AST_ENCAPS_LIST) {
+			return $this->encapsListHasLastQuoteOfType($right, $quoteType);
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if a concatenation contains an unclosed quote of a specific type followed by word characters, numbers, slashes, dashes, or other safe SQL characters
+	 *
+	 * @param Node $node The BINARY_OP concatenation node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the concatenation contains an unclosed quote of the specified type followed by acceptable characters
+	 */
+	private function concatHasUnclosedQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if (!($node instanceof Node) || $node->kind !== \ast\AST_BINARY_OP || ($node->flags ?? 0) !== \ast\flags\BINARY_CONCAT) {
+			return false;
+		}
+
+		$left = $node->children['left'] ?? null;
+		$right = $node->children['right'] ?? null;
+
+		// Check right operand first (it's the rightmost)
+		if (is_string($right)) {
+			$quotePos = strrpos($right, $quoteType);
+			if ($quotePos !== false && $this->quoteFollowedBySafeChars($right, $quotePos)) {
+				return true;
+			}
+		} elseif ($right instanceof Node && $right->kind === \ast\AST_ENCAPS_LIST) {
+			// Check if the ENCAPS_LIST contains an unclosed quote of the expected type
+			if ($this->encapsListHasUnclosedQuoteOfType($right, $quoteType)) {
+				return true;
+			}
+		}
+
+		// Check left operand (recursively)
+		if ($left instanceof Node && $left->kind === \ast\AST_BINARY_OP && ($left->flags ?? 0) === \ast\flags\BINARY_CONCAT) {
+			if ($this->concatHasUnclosedQuoteOfType($left, $quoteType)) {
+				return true;
+			}
+		} elseif ($left instanceof Node && $left->kind === \ast\AST_ENCAPS_LIST) {
+			// Check if the ENCAPS_LIST contains an unclosed quote of the expected type
+			if ($this->encapsListHasUnclosedQuoteOfType($left, $quoteType)) {
+				return true;
+			}
+		}
+
+		// Check left operand if it's a string
+		if (is_string($left)) {
+			$quotePos = strrpos($left, $quoteType);
+			if ($quotePos !== false && $this->quoteFollowedBySafeChars($left, $quotePos)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST starts with a specific quote type
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the ENCAPS_LIST starts with the specified quote
+	 */
+	private function encapsListHasFirstQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		// Get the first child
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				// Found a string part, check if it starts with the quote
+				return strpos($child, $quoteType) === 0;
+			}
+			// If it's a variable or other node, skip it and continue
+			// We only care about the first string part
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST ends with a specific quote type
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the ENCAPS_LIST ends with the specified quote
+	 */
+	private function encapsListHasLastQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		// Get the children in order and find the last string part
+		$lastString = null;
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				$lastString = $child;
+			}
+			// If it's a variable or other node, skip it
+		}
+
+		if ($lastString !== null) {
+			return substr($lastString, -1) === $quoteType;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST contains an unclosed quote of a specific type followed by acceptable characters
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @param string $quoteType The specific quote type to check for ('\'' or '"')
+	 * @return bool True if the ENCAPS_LIST contains an unclosed quote of the specified type followed by acceptable characters
+	 */
+	private function encapsListHasUnclosedQuoteOfType(Node $node, string $quoteType): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		// Get the last string that contains the quote type
+		$lastStringWithQuote = null;
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				if (strpos($child, $quoteType) !== false) {
+					$lastStringWithQuote = $child;
+				}
+			}
+		}
+
+		if ($lastStringWithQuote !== null) {
+			// Find the last occurrence of the quote type
+			$quotePos = strrpos($lastStringWithQuote, $quoteType);
+			if ($quotePos !== false && $this->quoteFollowedBySafeChars($lastStringWithQuote, $quotePos)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST starts with any quote
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @return bool True if the ENCAPS_LIST starts with a quote
+	 */
+	private function encapsListHasFirstQuote(Node $node): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				return strpos($child, "'") === 0 || strpos($child, '"') === 0;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST ends with any quote
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @return bool True if the ENCAPS_LIST ends with a quote
+	 */
+	private function encapsListHasLastQuote(Node $node): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		$lastString = null;
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				$lastString = $child;
+			}
+		}
+
+		if ($lastString !== null) {
+			return substr($lastString, -1) === "'" || substr($lastString, -1) === '"';
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an ENCAPS_LIST contains an unclosed quote of any type followed by acceptable characters
+	 *
+	 * @param Node $node The ENCAPS_LIST node
+	 * @return bool True if the ENCAPS_LIST contains an unclosed quote followed by acceptable characters
+	 */
+	private function encapsListHasUnclosedQuote(Node $node): bool
+	{
+		if ($node->kind !== \ast\AST_ENCAPS_LIST) {
+			return false;
+		}
+
+		// Check for single quotes
+		$lastSingleQuoteString = null;
+		$lastDoubleQuoteString = null;
+		foreach ($node->children as $child) {
+			if (is_string($child)) {
+				if (strpos($child, "'") !== false) {
+					$lastSingleQuoteString = $child;
+				}
+				if (strpos($child, '"') !== false) {
+					$lastDoubleQuoteString = $child;
+				}
+			}
+		}
+		// Check single quote
+		if ($lastSingleQuoteString !== null) {
+			$lastSingleQuotePos = strrpos($lastSingleQuoteString, "'");
+			if ($lastSingleQuotePos !== false && $this->quoteFollowedBySafeChars($lastSingleQuoteString, $lastSingleQuotePos)) {
+				return true;
+			}
+		}
+
+		// Check double quote
+		if ($lastDoubleQuoteString !== null) {
+			$lastDoubleQuotePos = strrpos($lastDoubleQuoteString, '"');
+			if ($lastDoubleQuotePos !== false && $this->quoteFollowedBySafeChars($lastDoubleQuoteString, $lastDoubleQuotePos)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Get a string representation of a method or function call for error messages
+	 *
+	 * @param Node $node The method or function call node
+	 * @return string A string representation of the call
+	 */
+	private function getNodeVarForMethodCall(Node $node): string
+	{
+		if ($node->kind === \ast\AST_METHOD_CALL) {
+			$objNode = $node->children['expr'] ?? null;
+			$methodName = $node->children['method'] ?? '?:';
+			$objStr = $this->getNodeVar($objNode) ?? '?';
+			$argsStr = $this->getMethodCallArgs($node);
+			return "{$objStr}->{$methodName}({$argsStr})";
+		} elseif ($node->kind === \ast\AST_CALL) {
+			$method = $node->children['expr'] ?? null;
+			if ($method instanceof Node && $method->kind === \ast\AST_NAME) {
+				$methodName = $method->children['name'] ?? '?:';
+				$argsStr = $this->getMethodCallArgs($node);
+				return $methodName . "({$argsStr})";
+			}
+			return '?()';
+		}
+		return 'unknown()';
+	}
+
+	/**
+	 * Get the arguments of a method or function call as a string
+	 *
+	 * @param Node $node The METHOD_CALL or CALL node
+	 * @return string The arguments string
+	 */
+	private function getMethodCallArgs(Node $node): string
+	{
+		$argsNode = $node->children['args'] ?? null;
+		if ($argsNode === null) {
+			return '';
+		}
+
+		if (!($argsNode instanceof Node)) {
+			return '';
+		}
+
+		// AST_ARG_LIST contains children as an array of nodes
+		if ($argsNode->kind === \ast\AST_ARG_LIST) {
+			$args = [];
+			foreach ($argsNode->children as $child) {
+				if ($child instanceof Node) {
+					$args[] = $this->reconstructArg($child);
+				} else {
+					$args[] = var_export($child, true);
+				}
+			}
+			return implode(', ', $args);
+		}
+
+		// If it's a single argument (not a list), just reconstruct it
+		return $this->reconstructArg($argsNode);
+	}
+
+	/**
+	 * Reconstruct a single argument from AST node
+	 *
+	 * @param Node|mixed $argNode The argument node
+	 * @return string Reconstructed argument string
+	 */
+	private function reconstructArg($argNode): string
+	{
+		if (is_string($argNode) || is_int($argNode) || is_float($argNode) || is_bool($argNode)) {
+			return var_export($argNode, true);
+		}
+
+		if (!($argNode instanceof Node)) {
+			return '';
+		}
+
+		switch ($argNode->kind) {
+			case \ast\AST_VAR:
+				$name = $argNode->children['name'] ?? '?';
+				return '\$' . $name;
+
+			case \ast\AST_PROP:
+				$expr = $argNode->children['expr'] ?? null;
+				$prop = $argNode->children['prop'] ?? '?';
+				return $this->reconstructArg($expr) . '->' . $prop;
+
+			case \ast\AST_DIM:
+				$expr = $argNode->children['expr'] ?? null;
+				$dim = $argNode->children['dim'] ?? null;
+				$exprStr = $this->reconstructArg($expr);
+				if ($dim instanceof Node) {
+					$dimStr = $this->reconstructArg($dim);
+				} else {
+					$dimStr = is_string($dim) ? var_export($dim, true) : (is_int($dim) ? $dim : '?');
+				}
+				return "{$exprStr}[{$dimStr}]";
+
+			case \ast\AST_CONST:
+			case \ast\AST_NAME:
+				$name = $argNode->children['name'] ?? '?';
+				return is_string($name) ? $name : (is_scalar($name) ? (string) $name : '?');
+
+			case \ast\AST_CLASS_CONST:
+				$class = $argNode->children['class'] ?? null;
+				$name = $argNode->children['name'] ?? '?';
+				$classStr = $class instanceof Node ? $this->reconstructArg($class) : (is_string($class) ? $class : '?');
+				$nameStr = is_string($name) ? $name : (is_scalar($name) ? (string) $name : '?');
+				return "{$classStr}::{$nameStr}";
+
+			case \ast\AST_CALL:
+			case \ast\AST_METHOD_CALL:
+				return $this->getNodeVarForMethodCall($argNode);
+
+			case \ast\AST_CAST:
+				$expr = $argNode->children['expr'] ?? null;
+				$exprStr = $this->reconstructArg($expr);
+				$flags = $argNode->flags ?? 0;
+				if ($flags === \ast\flags\TYPE_STRING) {
+					return "(string){$exprStr}";
+				} elseif ($flags === \ast\flags\TYPE_LONG) {
+					return "(int){$exprStr}";
+				} elseif ($flags === \ast\flags\TYPE_BOOL) {
+					return "(bool){$exprStr}";
+				} elseif ($flags === \ast\flags\TYPE_DOUBLE) {
+					return "(float){$exprStr}";
+				} elseif ($flags === \ast\flags\TYPE_ARRAY) {
+					return "(array){$exprStr}";
+				} elseif ($flags === \ast\flags\TYPE_OBJECT) {
+					return "(object){$exprStr}";
+				}
+				return "({$exprStr})";
+
+			case \ast\AST_BINARY_OP:
+				// For concatenation, reconstruct both sides
+				$left = $argNode->children['left'] ?? null;
+				$right = $argNode->children['right'] ?? null;
+				$leftStr = $this->reconstructArg($left);
+				$rightStr = $this->reconstructArg($right);
+				$flags = $argNode->flags ?? 0;
+				if ($flags === \ast\flags\BINARY_CONCAT) {
+					return $leftStr . '.' . $rightStr;
+				}
+				return $leftStr . $rightStr;
+
+			default:
+				// For other node types, try to get a string representation
+				return '...';
+		}
+	}
+
+	/**
+	 * Check if a variable node is protected by a safe method call.
+	 *
+	 * @param Node $varNode The variable node to check
+	 * @return bool True if the variable is protected
+	 */
+	private function isProtected(Node $varNode): bool
+	{
+		if ($varNode->kind !== \ast\AST_PROP) {
+			return false;
+		}
+
+		$expr = $varNode->children['expr'] ?? null;
+		$propName = $varNode->children['prop'] ?? null;
+		if ($expr instanceof Node && $expr->kind === \ast\AST_VAR) {
+			$varName = $expr->children['name'] ?? null;
+			if (!is_string($varName) || !is_string($propName)) {
+				$this->debug("Non-string name/prop in isProtected");
+				return false;
+			}
+			if ($this->isDoliDB($expr, ['this', 'db']) && in_array($propName, self::SAFE_METHODS, true)) {
+				$this->debug("TRUE in isProtected: obj={$varName}, prop={$propName}");
+				return true;
+			}
+			if (in_array($propName, self::TRUSTED_PROPERTIES, true)) {
+				$this->debug("TRUE (trusted) in isProtected: prop={$propName}");
+				return true;
+			}
+			if ($varName === 'hookmanager' && $propName === 'resPrint') {
+				return true;
+			}
+			if ($propName === 'table_element') {
+				return true;
+			}
+		}
+
+		// Nested property access: $this->db->prop or $obj->db->prop
+		if ($expr instanceof Node && $expr->kind === \ast\AST_PROP) {
+			$innerProp = $expr->children['prop'] ?? null;
+			$innerExpr = $expr->children['expr'] ?? null;
+
+			if (is_string($innerProp) && $innerProp === 'db' && $innerExpr instanceof Node) {
+				if ($innerExpr->kind === \ast\AST_VAR) {
+					if ($this->isDoliDB($innerExpr, ['this', 'db'])) {
+						if (in_array($propName, self::SAFE_METHODS, true)) {
+							$this->debug("TRUE in isProtected: nested db->{$propName}");
+							return true;
+						}
+					}
+				}
+			}
+		}
+
+		$this->debug("FALSE in isProtected");
+		return false;
+	}
+
+	/**
+	 * Check a variable usage and emit an issue if it's unsafe.
+	 *
+	 * @param Node $varNode The variable node to check
+	 * @param Node $contextNode The context node for error reporting
+	 * @return void
+	 */
+	private function checkVariable(Node $varNode, Node $contextNode): void
+	{
+		if ($this->isSqlVariable($varNode)) {
+			// Already (checked) sql variable
+			return;
+		}
+
+		if ($varNode->kind === \ast\AST_VAR) {
+			$varName = $varNode->children['name'] ?? null;
+			if (!is_string($varName)) {
+				return;
+			}
+			$this->debug("checkVariable: VAR: name={$varName}");
+			// Stricter filter rule for the elements added to a SQL array
+			// inside fetchAll() (see the plugin header): the $key/$value
+			// loop variables carry the raw caller filter.
+			$rawFilterVar = $this->checkingSqlArrayAppend
+				&& in_array($varName, ['key', 'value'], true)
+				&& !$this->bareSqlArrayAppendElement;
+			if (
+				$this->isSqlVariable($varNode)
+				|| strpos($varName, 'SqlList') !== false  // Not checking sanitization
+				|| $this->isProtected($varNode)
+				|| (in_array($varName, self::SAFE_SQL_VARIABLES, true) && !$rawFilterVar)
+			) {
+				$this->debug("VAR {$varName} is SAFE");
+				return;
+			}
+			// @phpstan-ignore-next-line method.notFound
+			$this->emitPluginIssue(
+				$this->code_base, // @phpstan-ignore property.notFound
+				$this->context, // @phpstan-ignore property.notFound
+				'SqlInjection',
+				"Variable \${$varName} used in SQL without protection.",
+				[]
+			);
+		} elseif ($varNode->kind === \ast\AST_PROP) {
+			$expr = $varNode->children['expr'] ?? null;
+			if ($expr instanceof Node && $expr->kind === \ast\AST_VAR) {
+				$varName = $this->getNodeVar($varNode);
+				$this->debug("checkVariable: PROP: {$varName}");
+				if ($this->isProtected($varNode)) {
+					$this->debug("PROP {$varName} is SAFE");
+					return;
+				}
+				// @phpstan-ignore-next-line method.notFound
+				$this->emitPluginIssue(
+					$this->code_base, // @phpstan-ignore property.notFound
+					$this->context, // @phpstan-ignore property.notFound
+					'SqlInjection',
+					"Property {$varName} used in SQL without protection.",
+					[]
+				);
+			}
+		} elseif ($varNode->kind === \ast\AST_DIM) {
+			// $this->debug("checkVariable: DIM: node=".var_export($varNode,true));
+			$varName = $this->getNodeVar($varNode);
+			$this->emitPluginIssue(
+				$this->code_base, // @phpstan-ignore property.notFound
+				$this->context, // @phpstan-ignore property.notFound
+				'SqlInjection',
+				"Property {$varName} used in SQL without protection.",
+				[]
+			);
+		}
+	}
+
+	/**
+	 * Check a that the method call returns a safe value
+	 *
+	 * The method call is safe if the:
+	 *  - Variable or property has an accepted name, or
+	 *    it is of type 'DoliDB'
+	 *  - and, the method is on the safe list.
+	 *
+	 * @param Node $node The method call node to check
+	 * @return bool
+	 */
+	private function isSafeMethodCall(Node $node): bool
+	{
+		if ($node->kind !== \ast\AST_CALL && $node->kind !== \ast\AST_METHOD_CALL) {
+			$this->debug("Not CALL or METHOD_CALL");
+			return false;
+		}
+
+		$methodName = null;
+		$objNode = null;
+
+		if ($node->kind === \ast\AST_METHOD_CALL) {
+			// For METHOD_CALL: $obj->method()
+			$methodName = $node->children['method'] ?? null;
+			$objNode = $node->children['expr'] ?? null;
+			$this->debug("METHOD_CALL: methodName=" . var_export($methodName, true) . ", objNode kind=" . ($objNode instanceof Node ? $objNode->kind : 'null'));
+		} else {
+			// For CALL: method()
+			$method = $node->children['expr'] ?? null;
+			if ($method instanceof Node && $method->kind === \ast\AST_NAME) {
+				$methodName = $method->children['name'] ?? null;
+			}
+			$this->debug("CALL: methodName=" . var_export($methodName, true));
+		}
+
+		if (!is_string($methodName)) {
+			$this->debug("methodName not string");
+			return false;
+		}
+
+		if ($methodName === 'array_map') {
+			// Handle array_map
+			return $this->isArrayMapSafe($node);
+		}
+
+		// Check if method is in safe list
+		if (!in_array($methodName, self::SAFE_METHODS, true)) {
+			$this->debug("Method '{$methodName}' not in safe list");
+			return false;
+		}
+
+		// For function calls (no object), it's always safe (TODO: maybe exclude function calls...)
+		if ($objNode === null) {
+			$this->debug("Function call '{$methodName}' is safe");
+			return true;
+		}
+
+		// For method calls, check the object
+		if ($this->isDoliDB($objNode, ['this', 'db', 'staticMemo', 'memoStatic',])) {
+			$this->debug("Method '{$methodName}' on accepted object is safe");
+			return true;
+		}
+
+		$this->debug("Method '{$methodName}' on unaccepted object");
+		return false;
+	}
+
+	/**
+	 * Check if an array_map call has a safe callback
+	 *
+	 * @param Node $node The array_map call node
+	 * @return bool True if the callback is safe
+	 */
+	private function isArrayMapSafe(Node $node): bool
+	{
+		$argsNode = $node->children['args'] ?? null;
+		if (!$argsNode instanceof Node || count($argsNode->children) < 2) {
+			return false;
+		}
+
+		// First argument is the callback
+		$callback = $argsNode->children[0] ?? null;
+		// $this->debug("isArrayMapSafe: ARRAY callback=" . var_export($callback, true));
+
+		// Case 1: callback is a string literal (e.g., 'escape')
+		if (is_string($callback)) {
+			if (!in_array($callback, self::SAFE_METHODS, true)) {
+				$this->debug("Method '{$methodName}' not in safe list");
+				return false;
+			} else {
+				// TODO: restrict to functions, not "SAFE_METHODS"
+				return true;
+			}
+		}
+
+
+		if (!$callback instanceof Node) {
+			return false;
+		}
+
+
+
+		// Case 2: callback is array($obj, 'method') format
+		if ($callback->kind === \ast\AST_ARRAY) {
+			$elems = $callback->children ?? [];
+			if (count($elems) !== 2) {
+				return false;
+			}
+
+			$obj = $elems[0]->children['value'] ?? null;
+			$method = $elems[1] ?? null;
+
+			// $this->debug("isArrayMapSafe: ARRAY obj=" . var_export($obj, true). ",method=".var_export($method,true));
+			if (!$obj instanceof Node || !$method instanceof Node) {
+				return false;
+			}
+
+			if ($method->kind === \ast\AST_ARRAY_ELEM) {
+				$methodName = $method->children['value'] ?? null;
+				if (!is_string($methodName) || !in_array($methodName, self::SAFE_METHODS, true)) {
+					return false;
+				}
+				// Method is ok, if DoliDb
+				return $this->isDoliDB($obj, ['this', 'db']);
+			}
+		}
+
+		// Case 3: callback is a closure - can't verify, assume unsafe
+		return false;
+	}
+}
+
+return new SqlInjectionPlugin();
